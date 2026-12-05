@@ -22,22 +22,6 @@
     ];
 @endphp
 <div class="ratting-manager-wrapper ratting-manager-dashboard">
-    @if(session('success'))
-        <div class="alert alert-success"><i class="fas fa-check"></i> {{ session('success') }}</div>
-    @endif
-    @if(session('error'))
-        <div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i> {{ session('error') }}</div>
-    @endif
-    @if(isset($errors) && $errors->any())
-        <div class="alert alert-danger">
-            <ul class="mb-0">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     <div class="row">
         <div class="col-lg-3">
             <div class="card card-dark">

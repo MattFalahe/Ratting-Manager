@@ -2,6 +2,22 @@
 
 All notable changes to Ratting Manager will be documented in this file.
 
+## [1.0.1] - 2026-12-05 - The Ecosystem Era: Connection Restored
+
+**Backwards compatible.** No migration.
+
+### 🔗 Manager Core
+
+- **Other plugins can read ratting figures.** With Manager Core installed, a plugin such as HR Manager can ask for a character's or a whole player's ratting, everyone who ratted for a corporation, and the Gone quiet list, worked out by the same code as the pages, so the numbers match: `ratting.getCharacterSummaries`, `ratting.getPlayerSummary`, `ratting.getCorpRatters` and `ratting.getCorpGoneQuiet`. Only tracked corporations are answered for, over up to a year. Without Manager Core nothing is shared and nothing changes.
+- **Other plugins hear when a regular ratter goes quiet or a ratter leaves.** With Manager Core 1.2.1 or newer, `ratting.gone_quiet` is published when a player joins a tracked corporation's Gone quiet list, and `ratting.departed` when one of its ratters is found to have left it. HR Manager 1.0.2 is the first to listen. Only what happens after the update is published: players already quiet, and moves from before it, are not.
+- **Help's Plugins & Ecosystem lists HR Manager and Corp Wallet Manager**, and the Manager Core box says what Ratting Manager shares. HR Manager 1.0.2 is the first to use it; Corp Wallet Manager is marked Coming soon. With a Manager Core older than 1.2.1 the box turns yellow and asks for the update, since the figures are shared but the events are not.
+- **Ratting Manager announces itself to Manager Core.** With Manager Core 1.2.1 or newer, its Diagnostics shows which version is installed and when it last checked in, and its Watchdog warns if Ratting Manager stops loading. With an older Manager Core, or without one, nothing changes.
+
+### 🐛 Fixed
+
+- **Settings and Diagnostics showed every message twice.** SeAT already prints the result of a save, a test post or a refused form at the top of the page, and both pages printed their own copy under it. Only SeAT's shows now.
+- **On a phone, the Dashboard's stat boxes stretched to a page or more each and showed only their icon.** Below 768 px the icon took the box's full width and squeezed the figures beside it to nothing, one letter per line. The boxes stack now, icon above the figures.
+
 ## [1.0.0] - 2026-11-13 - The Ecosystem Era: Connection Lost
 
 First release. Ratting Manager reads the bounty ticks and ESS payouts in the corporation and character wallet journals SeAT already pulls, pairs the two, and turns them into a page of their own ratting for every member, a Corporation tab, Monthly Report, leaderboard and Ratter Lookup for directors, and Discord or Slack notifications. It needs no tokens or scopes of its own and works on its own; with SeAT Broadcast or SeAT Connector installed, notification roles can be picked by name.

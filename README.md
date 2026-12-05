@@ -29,6 +29,7 @@ Release history lives in the [CHANGELOG](CHANGELOG.md).
 - **Fleets are counted properly.** Fleet members who share bounties each get a tick with the same time, system and list of rats. Their ISK adds up per character as it should, and the rats are counted once.
 - **Special spawns** -- Officers, commanders, clone soldiers and capital rats are listed as they are killed, once per spawn however many fleet members shared it, along with any NPC types an admin adds to watch.
 - **Discord and Slack notifications** *(Admin sets up)* -- Alerts for special spawns, ratting ships and capsules lost, outsiders ratting in home space, stalled data, untracked ratters, lost wallet tokens and players gone quiet, and weekly and monthly reports. The **Director Report** has what the players earned, what landed in the corporation's wallet and the tax rate, and players ranked by income, hours, ISK per hour and corporation tax paid; the **Rankings** post ranks by hours only, with no ISK, for members' channels. Players are ranked as a main with all their alts. Each notification goes to the webhooks ticked for it, with a role of its own per webhook or a default; the **Routing Map** shows where everything goes and who it pings. Set up the way Structure Manager's are.
+- **Shared with other plugins** *(with Manager Core)* -- Other plugins can ask what a character, a player or a corporation ratted, worked out by the same code as the pages so the numbers match, and from Manager Core 1.2.1 they hear when a regular ratter goes quiet or a ratter leaves a tracked corporation. HR Manager 1.0.2 is the first to use them. Without Manager Core nothing is shared and nothing else changes. See [Other plugins](#other-plugins).
 - **Diagnostics** *(Server admin)* -- Health Checks, a Master Test that follows the data from the journals to the figures (including how close worked-out income comes to what characters really received), Settings Health, Data Integrity, a Tick Trace that follows one journal row through everything the plugin does with it, and Notification Testing, which sends a sample of any notification to any webhook and shows each webhook's delivery health.
 
 ## Requirements
@@ -50,7 +51,9 @@ The plugin reads what SeAT already pulls, so it needs no tokens or scopes of its
 Ratting Manager works on its own.
 
 - **SeAT Broadcast** or **SeAT Connector**, optional: Settings lists your Discord roles to pick from for notifications and webhooks. Without either, a role is typed as its ID.
-- **Manager Core**: Ratting Manager does not connect to it yet. A later release brings it into the ecosystem.
+- **Manager Core**, optional: other plugins read Ratting Manager's figures through it, for a character, a player or a corporation, and it tells them when a regular ratter goes quiet or a ratter leaves a tracked corporation. The events need Manager Core 1.2.1 or newer.
+- **HR Manager** 1.0.2 or newer, with Manager Core: its member pages, Ratter badge and Ratters count use Ratting Manager's figures for the corporations it tracks.
+- **Corp Wallet Manager**: it can reach the same figures through Manager Core, but does not use them yet.
 
 Help, Plugins & Ecosystem shows which of them this server has, and Key Features marks each feature whose plugin is missing.
 

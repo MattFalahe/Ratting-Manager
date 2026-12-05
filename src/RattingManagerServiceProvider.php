@@ -21,6 +21,7 @@ use RattingManager\Console\Commands\UpdateDailySummariesCommand;
 use RattingManager\Console\Commands\UpdateTaxRatesCommand;
 use RattingManager\Database\Seeders\ScheduleSeeder;
 use RattingManager\Http\Middleware\RequireTier;
+use RattingManager\Services\Ecosystem\Capabilities;
 use Seat\Services\AbstractSeatPlugin;
 
 class RattingManagerServiceProvider extends AbstractSeatPlugin
@@ -66,6 +67,46 @@ class RattingManagerServiceProvider extends AbstractSeatPlugin
                 RestoreTicksCommand::class,
                 TrackDeparturesCommand::class,
             ]);
+        }
+
+        // Tells Manager Core which build runs here, in every process. Guarded
+        // on Ecosystem itself, which a Manager Core older than 1.2.1 lacks.
+        if (class_exists(\ManagerCore\Ecosystem::class)) {
+            \ManagerCore\Ecosystem::announce('ratting-manager');
+        }
+
+        if (class_exists(\ManagerCore\Services\PluginBridge::class)) {
+            $this->registerCapabilities();
+        }
+    }
+
+    /**
+     * What other plugins can ask through Manager Core. The answers are a
+     * published contract, described in Capabilities. Each handler builds the
+     * service only when called, so a boot costs no queries.
+     */
+    private function registerCapabilities(): void
+    {
+        try {
+            $bridge = $this->app->make(\ManagerCore\Services\PluginBridge::class);
+            $answer = fn () => $this->app->make(Capabilities::class);
+            $corporation = fn ($id) => $id === null ? null : (int) $id;
+
+            $bridge->registerCapability('ratting-manager', 'ratting.getCharacterSummaries',
+                fn ($characterIds, $corporationId = null, $months = 6) => $answer()->characterSummaries((array) $characterIds, $corporation($corporationId), (int) $months)
+            );
+            $bridge->registerCapability('ratting-manager', 'ratting.getPlayerSummary',
+                fn ($characterId, $corporationId = null, $months = 6) => $answer()->playerSummary((int) $characterId, $corporation($corporationId), (int) $months)
+            );
+            $bridge->registerCapability('ratting-manager', 'ratting.getCorpRatters',
+                fn ($corporationId, $months = 6) => $answer()->corpRatters((int) $corporationId, (int) $months)
+            );
+            $bridge->registerCapability('ratting-manager', 'ratting.getCorpGoneQuiet',
+                fn ($corporationId) => $answer()->corpGoneQuiet((int) $corporationId)
+            );
+        } catch (\Throwable $e) {
+            // Ratting Manager works without the bridge; only the sharing is lost.
+            \Illuminate\Support\Facades\Log::warning('[Ratting Manager] Could not register bridge capabilities: ' . $e->getMessage());
         }
     }
 

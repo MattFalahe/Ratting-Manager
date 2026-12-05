@@ -1100,6 +1100,7 @@
    DASHBOARD-SPECIFIC STYLES
    ============================================ */
 
+/* ============================================
    Dashboard Dark Theme Cards
    ============================================ */
 .ratting-manager-dashboard .card-dark {
@@ -1792,8 +1793,10 @@
 }
 
 @media (max-width: 767px) {
-    /* Info boxes stack on mobile */
-    .info-box {
+    /* Info boxes stack on mobile. Scoped like the flex rule it overrides:
+       if that one wins, the full-width icon squeezes the text to nothing. */
+    .ratting-manager-dashboard .info-box,
+    .ratting-manager-wrapper .info-box {
         display: block;
         text-align: center;
     }
@@ -2275,14 +2278,10 @@
 /* ============================================
    End of Dashboard Styles
    ============================================ */
--e
 
 /* ============================================
-   SETTINGS-SPECIFIC STYLES  
+   SETTINGS-SPECIFIC STYLES
    ============================================ */
-
-    gap: var(--rm-spacing-lg);
-}
 
 .ratting-manager-dashboard .settings-sidebar,
 .ratting-manager-wrapper .settings-sidebar {
@@ -3272,6 +3271,42 @@ div.ratting-manager-wrapper div[class*="col-"] div.card-body {
 
 .recent-changes-box a {
     color: #a5b4fc !important;
+}
+
+.recent-changes-box p {
+    color: #d1d5db !important;
+}
+
+/* The update's name, a pill like the one on What's New but indigo. */
+.recent-changes-box h4 .recent-changes-tag {
+    margin-left: auto;
+    align-self: center;
+    font-size: 0.6em;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #c7d2fe !important;
+    background: rgba(102, 126, 234, 0.22);
+    border: 1px solid rgba(139, 156, 247, 0.4);
+    border-radius: 20px;
+    padding: 3px 12px;
+    white-space: nowrap;
+}
+
+/* Marks what the latest release adds. The next release takes these off and
+   puts its own on. */
+.rm-new-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    color: #fff !important;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    vertical-align: middle;
 }
 
 /* ============================================

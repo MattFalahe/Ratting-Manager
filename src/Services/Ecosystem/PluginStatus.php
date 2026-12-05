@@ -21,27 +21,51 @@ final class PluginStatus
     public const HUB = 'manager-core';
 
     /**
+     * Whether the hub knows Ratting Manager's events. An older Manager Core
+     * still answers for the figures, but drops every event it does not know.
+     */
+    public const HUB_EVENTS = 'manager-core-events';
+
+    /** The first Manager Core that knows them. */
+    public const HUB_EVENTS_FROM = '1.2.1';
+
+    /**
      * The plugins Help lists. Crucial: full functionality needs it. Optional:
      * a feature needs it. ready is false while Ratting Manager does not connect
      * to it yet. via names the plugin it is reached through, which then has to
      * be there too.
      */
     public const PLUGINS = [
-        'manager-core' => ['name' => 'Manager Core', 'role' => self::CRUCIAL, 'ready' => false, 'via' => null],
+        'manager-core' => ['name' => 'Manager Core', 'role' => self::CRUCIAL, 'ready' => true, 'via' => null],
+        'hr-manager' => ['name' => 'HR Manager', 'role' => self::OPTIONAL, 'ready' => true, 'via' => 'manager-core'],
+        'corp-wallet-manager' => ['name' => 'Corp Wallet Manager', 'role' => self::OPTIONAL, 'ready' => false, 'via' => 'manager-core'],
         'seat-broadcast' => ['name' => 'SeAT Broadcast', 'role' => self::OPTIONAL, 'ready' => true, 'via' => null],
         'seat-connector' => ['name' => 'SeAT Connector', 'role' => self::OPTIONAL, 'ready' => true, 'via' => null],
     ];
 
     /**
      * Features that need another plugin. A group is met by any one plugin in
-     * it. Warlof's older Discord connector also feeds the role picker, so it
-     * counts without being listed.
+     * it. Only HR Manager releases that read the ratting figures count for the
+     * HR feature, so it goes by that rather than by HR Manager being
+     * installed. Warlof's older Discord connector also feeds the role picker,
+     * so it counts without being listed.
      */
     public const FEATURES = [
+        'hr-ratting' => [
+            ['role' => self::CRUCIAL, 'any' => ['manager-core']],
+            ['role' => self::OPTIONAL, 'any' => ['hr-manager-ratting']],
+        ],
+        'cwm-ratting' => [
+            ['role' => self::CRUCIAL, 'any' => ['manager-core']],
+            ['role' => self::OPTIONAL, 'any' => ['corp-wallet-manager']],
+        ],
         'role-names' => [['role' => self::OPTIONAL, 'any' => ['seat-broadcast', 'seat-connector', 'warlof-discord']]],
     ];
 
-    private const UNLISTED_NAMES = ['warlof-discord' => 'Warlof Discord'];
+    private const UNLISTED_NAMES = [
+        'hr-manager-ratting' => 'HR Manager 1.0.2 or newer',
+        'warlof-discord' => 'Warlof Discord',
+    ];
 
     public static function forHelp(): array
     {
@@ -56,6 +80,13 @@ final class PluginStatus
 
         return [
             'manager-core' => class_exists(\ManagerCore\ManagerCore::class),
+            // The same check the events make before each publish.
+            'manager-core-events' => Events::knows(Events::GONE_QUIET) && Events::knows(Events::DEPARTED),
+            'hr-manager' => class_exists('HrManager\HrManagerServiceProvider'),
+            // HR reads the figures through Manager Core, where Ratting Manager
+            // cannot see who asks, so this goes by the class that reads them.
+            'hr-manager-ratting' => class_exists('HrManager\Services\RattingManagerService'),
+            'corp-wallet-manager' => class_exists('CorpWalletManager\CorpWalletManagerServiceProvider'),
             'seat-broadcast' => in_array(DiscordRoleResolver::PROVIDER_DISCORD_ROLES_TABLE, $providers, true),
             'seat-connector' => in_array(DiscordRoleResolver::PROVIDER_SEAT_CONNECTOR, $providers, true),
             'warlof-discord' => in_array(DiscordRoleResolver::PROVIDER_WARLOF_DISCORD, $providers, true),
@@ -83,22 +114,42 @@ final class PluginStatus
         }
 
         return [
-            'hub' => isset($plugins[self::HUB]) ? self::hub($plugins[self::HUB], $installed[self::HUB] ?? false) : null,
+            'hub' => isset($plugins[self::HUB]) ? self::hub($plugins[self::HUB], $installed[self::HUB] ?? false, self::hubEvents($installed)) : null,
             'plugins' => $rows,
             'features' => $states,
         ];
     }
 
-    /** The Manager Core box stays red until this plugin connects and Manager Core is there. */
-    private static function hub(array $plugin, bool $installed): array
+    /**
+     * The Manager Core box stays red until this plugin connects and Manager
+     * Core is there, and is yellow while that Manager Core drops the events.
+     */
+    private static function hub(array $plugin, bool $installed, bool $events): array
     {
         if (!$plugin['ready']) {
-            return ['state' => 'red', 'banner' => 'Coming soon', 'coming_soon' => true, 'installed' => $installed];
+            return ['state' => 'red', 'banner' => 'Coming soon', 'coming_soon' => true, 'installed' => $installed, 'events' => false];
+        }
+        if (!$installed) {
+            return ['state' => 'red', 'banner' => 'Not installed', 'coming_soon' => false, 'installed' => false, 'events' => false];
         }
 
-        return $installed
-            ? ['state' => 'on', 'banner' => null, 'coming_soon' => false, 'installed' => true]
-            : ['state' => 'red', 'banner' => 'Not installed', 'coming_soon' => false, 'installed' => false];
+        return $events
+            ? ['state' => 'on', 'banner' => null, 'coming_soon' => false, 'installed' => true, 'events' => true]
+            : ['state' => 'yellow', 'banner' => self::updateLabel(), 'coming_soon' => false, 'installed' => true, 'events' => false];
+    }
+
+    /**
+     * A plugin that publishes nothing never looks, so a missing answer means
+     * the events are not what decides the box.
+     */
+    private static function hubEvents(array $installed): bool
+    {
+        return ($installed[self::HUB] ?? false) && ($installed[self::HUB_EVENTS] ?? true);
+    }
+
+    private static function updateLabel(): string
+    {
+        return 'Update to ' . self::HUB_EVENTS_FROM;
     }
 
     /**
@@ -148,7 +199,8 @@ final class PluginStatus
      * The badges on a plugin's row. A missing crucial plugin pulses and is
      * recommended. A missing optional one is yellow, or grey when another
      * plugin already does its job, since nothing is lost without it. One
-     * installed but cut off from the plugin it is reached through says which.
+     * installed but cut off from the plugin it is reached through says which,
+     * and a Manager Core too old for the events says what to update to.
      */
     private static function badges(string $key, array $plugins, array $features, array $installed): array
     {
@@ -173,6 +225,10 @@ final class PluginStatus
         $via = $plugin['via'];
         if ($via !== null && !($installed[$via] ?? false)) {
             return [self::badge('Installed', 'success'), self::badge('Needs ' . self::name($via, $plugins), 'danger')];
+        }
+
+        if ($key === self::HUB && !self::hubEvents($installed)) {
+            return [self::badge('Installed', 'success'), self::badge(self::updateLabel(), 'warning')];
         }
 
         return [self::badge('Installed', 'success')];

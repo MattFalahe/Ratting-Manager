@@ -7,7 +7,16 @@ use RattingManager\Services\Ecosystem\PluginStatus;
 
 class PluginStatusTest extends TestCase
 {
-    private const NONE = ['manager-core' => false, 'seat-broadcast' => false, 'seat-connector' => false, 'warlof-discord' => false];
+    private const NONE = [
+        'manager-core' => false,
+        'manager-core-events' => false,
+        'hr-manager' => false,
+        'hr-manager-ratting' => false,
+        'corp-wallet-manager' => false,
+        'seat-broadcast' => false,
+        'seat-connector' => false,
+        'warlof-discord' => false,
+    ];
 
     /** The rules as another plugin would use them: Manager Core connected, one partner reached through it. */
     private const LINKED = [
@@ -27,17 +36,63 @@ class PluginStatusTest extends TestCase
         return array_map(fn (array $b) => $b['label'] . '/' . $b['tone'] . ($b['pulse'] ? '/pulse' : ''), $badges);
     }
 
-    public function test_manager_core_is_coming_soon_whether_or_not_it_is_installed(): void
+    public function test_manager_core_is_connected_and_recommended_when_missing(): void
+    {
+        $there = PluginStatus::resolve(['manager-core' => true, 'manager-core-events' => true] + self::NONE);
+        $this->assertSame(['state' => 'on', 'banner' => null, 'coming_soon' => false, 'installed' => true, 'events' => true], $there['hub']);
+        $this->assertSame(['Installed/success'], self::labels($there['plugins']['manager-core']['badges']));
+
+        $missing = PluginStatus::resolve(self::NONE);
+        $this->assertSame(['state' => 'red', 'banner' => 'Not installed', 'coming_soon' => false, 'installed' => false, 'events' => false], $missing['hub']);
+        $this->assertSame(['Not installed/danger/pulse', 'Recommended/info'], self::labels($missing['plugins']['manager-core']['badges']));
+    }
+
+    public function test_a_manager_core_that_drops_the_events_asks_for_the_update(): void
+    {
+        $older = PluginStatus::resolve(['manager-core' => true] + self::NONE);
+        $this->assertSame(['state' => 'yellow', 'banner' => 'Update to 1.2.1', 'coming_soon' => false, 'installed' => true, 'events' => false], $older['hub']);
+        $this->assertSame(['Installed/success', 'Update to 1.2.1/warning'], self::labels($older['plugins']['manager-core']['badges']));
+
+        // The figures still flow, so HR's feature does not wait on it.
+        $hr = PluginStatus::resolve(['manager-core' => true, 'hr-manager' => true, 'hr-manager-ratting' => true] + self::NONE);
+        $this->assertSame('on', $hr['features']['hr-ratting']['state']);
+        $this->assertSame(['Installed/success'], self::labels($hr['plugins']['hr-manager']['badges']));
+    }
+
+    public function test_hr_needs_manager_core_and_a_release_that_reads_the_figures(): void
+    {
+        $none = PluginStatus::resolve(self::NONE);
+        $this->assertSame('red', $none['features']['hr-ratting']['state']);
+        $this->assertSame('Manager Core and HR Manager 1.0.2 or newer', $none['features']['hr-ratting']['needs']);
+        $this->assertSame(['Not installed/warning'], self::labels($none['plugins']['hr-manager']['badges']));
+
+        // An older HR Manager is installed but does not read them yet.
+        $older = PluginStatus::resolve(['manager-core' => true, 'hr-manager' => true] + self::NONE);
+        $this->assertSame('yellow', $older['features']['hr-ratting']['state']);
+        $this->assertSame('Plugin not installed', $older['features']['hr-ratting']['banner']);
+        $this->assertSame('HR Manager 1.0.2 or newer', $older['features']['hr-ratting']['needs']);
+        $this->assertSame(['Installed/success'], self::labels($older['plugins']['hr-manager']['badges']));
+
+        $reads = PluginStatus::resolve(['manager-core' => true, 'hr-manager' => true, 'hr-manager-ratting' => true] + self::NONE);
+        $this->assertSame('on', $reads['features']['hr-ratting']['state']);
+        $this->assertNull($reads['features']['hr-ratting']['banner']);
+
+        $cutOff = PluginStatus::resolve(['hr-manager' => true, 'hr-manager-ratting' => true] + self::NONE);
+        $this->assertSame('red', $cutOff['features']['hr-ratting']['state']);
+        $this->assertSame('Manager Core', $cutOff['features']['hr-ratting']['needs']);
+        $this->assertSame(['Installed/success', 'Needs Manager Core/danger'], self::labels($cutOff['plugins']['hr-manager']['badges']));
+    }
+
+    public function test_corp_wallet_manager_is_coming_soon_whatever_is_installed(): void
     {
         foreach ([false, true] as $installed) {
-            $status = PluginStatus::resolve(['manager-core' => $installed] + self::NONE);
+            $status = PluginStatus::resolve(['manager-core' => true, 'corp-wallet-manager' => $installed] + self::NONE);
 
-            $this->assertSame('red', $status['hub']['state']);
-            $this->assertSame('Coming soon', $status['hub']['banner']);
-            $this->assertTrue($status['hub']['coming_soon']);
+            $this->assertSame('red', $status['features']['cwm-ratting']['state']);
+            $this->assertSame('Coming soon', $status['features']['cwm-ratting']['banner']);
             $this->assertSame(
                 ['Coming soon/danger/pulse', $installed ? 'Installed/success' : 'Not installed/secondary'],
-                self::labels($status['plugins']['manager-core']['badges'])
+                self::labels($status['plugins']['corp-wallet-manager']['badges'])
             );
         }
     }
@@ -70,9 +125,33 @@ class PluginStatusTest extends TestCase
         $this->assertSame(['Installed/success'], self::labels($connector['plugins']['seat-connector']['badges']));
     }
 
-    public function test_warlof_is_found_but_not_listed(): void
+    public function test_only_the_plugins_themselves_are_listed(): void
     {
-        $this->assertSame(['manager-core', 'seat-broadcast', 'seat-connector'], array_keys(PluginStatus::resolve(self::NONE)['plugins']));
+        $this->assertSame(
+            ['manager-core', 'hr-manager', 'corp-wallet-manager', 'seat-broadcast', 'seat-connector'],
+            array_keys(PluginStatus::resolve(self::NONE)['plugins'])
+        );
+    }
+
+    public function test_every_key_a_feature_needs_is_detected(): void
+    {
+        $needed = [];
+        foreach (PluginStatus::FEATURES as $needs) {
+            foreach ($needs as $group) {
+                $needed = array_merge($needed, $group['any']);
+            }
+        }
+
+        // detect() asks the database for the Discord sources, so read it
+        // rather than run it.
+        $method = new \ReflectionMethod(PluginStatus::class, 'detect');
+        $lines = file($method->getFileName());
+        $body = implode('', array_slice($lines, $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1));
+
+        foreach (array_unique(array_merge($needed, array_keys(PluginStatus::PLUGINS))) as $key) {
+            $this->assertStringContainsString("'$key' =>", $body, $key);
+            $this->assertArrayHasKey($key, self::NONE, $key);
+        }
     }
 
     public function test_a_partner_without_manager_core_is_cut_off_and_manager_core_is_recommended(): void
@@ -83,7 +162,7 @@ class PluginStatusTest extends TestCase
         $this->assertSame(['Installed/success', 'Needs Manager Core/danger'], self::labels($status['plugins']['corp-wallet-manager']['badges']));
         $this->assertSame('red', $status['features']['wallet-signals']['state']);
         $this->assertSame('Manager Core', $status['features']['wallet-signals']['needs']);
-        $this->assertSame(['state' => 'red', 'banner' => 'Not installed', 'coming_soon' => false, 'installed' => false], $status['hub']);
+        $this->assertSame(['state' => 'red', 'banner' => 'Not installed', 'coming_soon' => false, 'installed' => false, 'events' => false], $status['hub']);
     }
 
     public function test_manager_core_without_the_partner_only_loses_that_feature(): void
@@ -104,15 +183,5 @@ class PluginStatusTest extends TestCase
         $this->assertSame('on', $status['features']['wallet-signals']['state']);
         $this->assertSame('Manager Core and Corp Wallet Manager', $status['features']['wallet-signals']['using']);
         $this->assertSame(['Installed/success'], self::labels($status['plugins']['corp-wallet-manager']['badges']));
-    }
-
-    public function test_a_feature_waiting_on_a_connection_not_built_yet_is_coming_soon(): void
-    {
-        $status = PluginStatus::resolve(['manager-core' => true], PluginStatus::PLUGINS, [
-            'later' => [['role' => PluginStatus::CRUCIAL, 'any' => ['manager-core']]],
-        ]);
-
-        $this->assertSame('red', $status['features']['later']['state']);
-        $this->assertSame('Coming soon', $status['features']['later']['banner']);
     }
 }

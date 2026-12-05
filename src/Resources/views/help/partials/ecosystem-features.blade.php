@@ -4,6 +4,8 @@
      optional one is missing. --}}
 @php
     $hub = $ecosystem['hub'];
+    $hr = $ecosystem['features']['hr-ratting'];
+    $cwm = $ecosystem['features']['cwm-ratting'];
     $roleNames = $ecosystem['features']['role-names'];
 @endphp
 <h4 class="eco-heading"><i class="fas fa-project-diagram"></i> With other plugins</h4>
@@ -14,13 +16,36 @@
             <span class="eco-banner">{{ $hub['banner'] }}</span>
         @endif
         <i class="fas fa-network-wired"></i>
-        <h5>Manager Core: The Ecosystem Era</h5>
+        <h5>Manager Core: The Ecosystem Era <span class="rm-new-badge">New</span></h5>
         <p>Manager Core links the plugins: what happens in one reaches the others, one can ask another for what it knows, and they share prices instead of each fetching its own.</p>
-        @if($hub['coming_soon'])
-            <p class="eco-note">Ratting Manager does not connect to it yet. It works on its own today, and a later release brings it into the ecosystem.</p>
-        @elseif(!$hub['installed'])
-            <p class="eco-note">Manager Core is not installed on this server.</p>
+        <p>Through it, other plugins can ask Ratting Manager what a character, a player or a corporation ratted, and from Manager Core {{ \RattingManager\Services\Ecosystem\PluginStatus::HUB_EVENTS_FROM }} they hear when a regular ratter goes quiet or a ratter leaves a tracked corporation.</p>
+        @if(!$hub['installed'])
+            <p class="eco-note">Manager Core is not installed on this server. Ratting Manager's own pages work the same without it.</p>
+        @elseif(!$hub['events'])
+            <p class="eco-note">This server's Manager Core is older than {{ \RattingManager\Services\Ecosystem\PluginStatus::HUB_EVENTS_FROM }}. Other plugins can ask for the figures, but hear of no ratter going quiet or leaving until it is updated.</p>
         @endif
+    </div>
+    <div class="feature-item eco-box eco-{{ $hr['state'] }}{{ $hr['state'] !== 'on' ? ' eco-pulse' : '' }}">
+        @if($hr['banner'])
+            <span class="eco-banner">{{ $hr['banner'] }}</span>
+        @endif
+        <i class="fas fa-users"></i>
+        <h5>Ratting in HR Manager <span class="rm-new-badge">New</span></h5>
+        <p>For the corporations Ratting Manager tracks, HR Manager's member pages show what each member got from ratting and what they paid the corporation, and its Ratter badge and Ratters count go by the same figures.</p>
+        @if($hr['state'] === 'on')
+            <span class="badge badge-success eco-tag">With Manager Core and HR Manager</span>
+        @else
+            <p class="eco-note">Needs {{ $hr['needs'] }}. Until then HR Manager works out ratting its own way.</p>
+        @endif
+    </div>
+    <div class="feature-item eco-box eco-{{ $cwm['state'] }}{{ $cwm['state'] !== 'on' ? ' eco-pulse' : '' }}">
+        @if($cwm['banner'])
+            <span class="eco-banner">{{ $cwm['banner'] }}</span>
+        @endif
+        <i class="fas fa-wallet"></i>
+        <h5>Ratting in Corp Wallet Manager</h5>
+        <p>Corp Wallet Manager can reach the same figures through Manager Core.</p>
+        <p class="eco-note">It does not use them yet. A later release of it does.</p>
     </div>
     <div class="feature-item eco-box eco-{{ $roleNames['state'] }}{{ $roleNames['state'] !== 'on' ? ' eco-pulse' : '' }}">
         @if($roleNames['banner'])

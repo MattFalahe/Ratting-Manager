@@ -445,12 +445,6 @@
             <p><strong>{{ trans('ratting-manager::diagnostic.what_this_tab_does') }}</strong> {{ trans('ratting-manager::diagnostic.notif_what') }}</p>
             <p><strong>{{ trans('ratting-manager::diagnostic.when_to_use') }}</strong> {{ trans('ratting-manager::diagnostic.notif_when') }}</p>
         </div>
-        @if(session('success'))
-            <div class="alert alert-success"><i class="fas fa-check"></i> {{ session('success') }}</div>
-        @endif
-        @if(session('error'))
-            <div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i> {{ session('error') }}</div>
-        @endif
         @if($notifications !== null)
             <div class="diag-section">
                 <div class="diag-section-header">

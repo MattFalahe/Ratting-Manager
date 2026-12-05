@@ -4,6 +4,7 @@ namespace RattingManager\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use RattingManager\Services\Ecosystem\Events;
 use RattingManager\Services\Notification\Alerts\Alerts;
 use RattingManager\Services\Notification\AlertState;
 use RattingManager\Services\Notification\NotificationTypes;
@@ -53,6 +54,18 @@ class NotifyCommand extends Command
                     // One alert failing must not stop the others.
                     report($e);
                     $this->error(sprintf('  %-18s failed: %s', $type, $e->getMessage()));
+                }
+            }
+
+            // For plugins subscribed through Manager Core, which need the
+            // event whether or not a webhook here posts it.
+            if (!$only) {
+                try {
+                    $published = app(Events::class)->goneQuiet();
+                    $this->line(sprintf('  %-18s %d event(s) for other plugins', 'gone_quiet', $published));
+                } catch (\Throwable $e) {
+                    report($e);
+                    $this->error(sprintf('  %-18s events failed: %s', 'gone_quiet', $e->getMessage()));
                 }
             }
 

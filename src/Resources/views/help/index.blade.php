@@ -787,6 +787,36 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <p class="mb-0"><small>Thanks to Bahu90, whose fork of a very early dev version gave me some insights, and to Claw [UK Corp], who tested the dev version, helped me improve the plugin and gave some valid insights.</small></p>
                 </div>
 
+                {{-- What the latest update of v1 changed that you can see on screen.
+                     Earlier updates of v1 fold away inside it, until the next What's
+                     New is written. --}}
+                <div class="recent-changes-box">
+                    <h4>
+                        <span><i class="fas fa-history"></i> In this update (1.0.1)</span>
+                        <span class="recent-changes-tag">Connection Restored</span>
+                    </h4>
+                    <p>
+                        The changes in this release you will notice without going looking.
+                        <a href="https://github.com/MattFalahe/Ratting-Manager/blob/main/CHANGELOG.md" target="_blank" rel="noopener">The changelog</a>
+                        has the complete record.
+                    </p>
+                    <ul>
+                        <li>
+                            <strong>Connected to Manager Core.</strong> <span class="rm-new-badge">New</span>
+                            With Manager Core installed, other plugins can ask Ratting Manager what a character, a player
+                            or a corporation ratted. From Manager Core 1.2.1 they also hear when a regular ratter goes quiet
+                            or a ratter leaves a tracked corporation, and Manager Core's Diagnostics lists Ratting Manager.
+                            HR Manager 1.0.2 is the first to use them. Without Manager Core nothing changes.
+                            See <a href="#plugins" data-goto="plugins">Plugins &amp; Ecosystem</a>.
+                        </li>
+                        <li>
+                            <strong>The Dashboard reads on a phone.</strong>
+                            Its stat boxes used to stretch to a page or more each and show only their icon on a narrow
+                            screen. They stack now, icon above the figures.
+                        </li>
+                    </ul>
+                </div>
+
                 {{-- What is Ratting Manager? --}}
                 <div class="help-card">
                     <h3><i class="fas fa-info-circle"></i> What is Ratting Manager?</h3>
@@ -1595,7 +1625,7 @@ $(function () {
         // Picking a section ends a search.
         $('#helpSearch').val('');
         $('.help-content').removeClass('help-searching');
-        $('.help-card, .whats-new-box').show();
+        $('.help-card, .whats-new-box, .recent-changes-box').show();
     });
 
     if (window.location.hash) {
@@ -1638,12 +1668,12 @@ $(function () {
         searchTimeout = setTimeout(function () {
             if (query.length < 2) {
                 $('.help-content').removeClass('help-searching');
-                $('.help-card, .whats-new-box').show();
+                $('.help-card, .whats-new-box, .recent-changes-box').show();
                 return;
             }
 
             $('.help-content').addClass('help-searching');
-            $('.help-card, .whats-new-box').each(function () {
+            $('.help-card, .whats-new-box, .recent-changes-box').each(function () {
                 $(this).toggle($(this).text().toLowerCase().indexOf(query) !== -1);
             });
         }, 300);

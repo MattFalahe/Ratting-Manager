@@ -6,7 +6,19 @@
             'icon' => 'fa-network-wired',
             'url' => 'https://github.com/MattFalahe/manager-core',
             'text' => 'The hub of the plugin ecosystem. It carries events and data between the plugins, so each one can use what the others know.',
-            'here' => 'Nothing yet: Ratting Manager does not connect to it. A later release does, and Manager Core is then what links it to the other plugins.',
+            'here' => 'Other plugins read Ratting Manager\'s figures through it, for a character, a player or a corporation, and from Manager Core ' . \RattingManager\Services\Ecosystem\PluginStatus::HUB_EVENTS_FROM . ' it tells them when a regular ratter goes quiet or a ratter leaves a tracked corporation. Without it Ratting Manager\'s own pages work the same, and nothing is shared.',
+        ],
+        'hr-manager' => [
+            'icon' => 'fa-users',
+            'url' => 'https://github.com/MattFalahe/HR-Manager',
+            'text' => 'Follows your members and applicants: who is active, who has gone quiet, and what each one gives back to the corporation.',
+            'here' => 'From HR Manager 1.0.2, its member pages show what each member got from ratting and what they paid the corporation, for the corporations Ratting Manager tracks, and its Ratter badge and Ratters count go by the same figures. It reaches them through Manager Core.',
+        ],
+        'corp-wallet-manager' => [
+            'icon' => 'fa-wallet',
+            'url' => 'https://github.com/MattFalahe/Corp-Wallet-Manager',
+            'text' => 'Corporation wallet analytics and predictions.',
+            'here' => 'Nothing yet. It can reach Ratting Manager\'s figures through Manager Core, and a later release of it uses them.',
         ],
         'seat-broadcast' => [
             'icon' => 'fa-bullhorn',
