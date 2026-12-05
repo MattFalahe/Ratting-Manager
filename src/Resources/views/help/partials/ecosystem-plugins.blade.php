@@ -18,7 +18,7 @@
             'icon' => 'fa-wallet',
             'url' => 'https://github.com/MattFalahe/Corp-Wallet-Manager',
             'text' => 'Corporation wallet analytics and predictions.',
-            'here' => 'Nothing yet. It can reach Ratting Manager\'s figures through Manager Core, and a later release of it uses them.',
+            'here' => 'From Corp Wallet Manager 3.0.3, its member page shows what each member got from ratting, bounties and ESS apart, its Profit Attribution checks the corporation\'s cut against what landed in the corporation journal, and its contribution drop alerts say when the member is on the Gone quiet list, for the corporations Ratting Manager tracks. It reaches them through Manager Core.',
         ],
         'seat-broadcast' => [
             'icon' => 'fa-bullhorn',

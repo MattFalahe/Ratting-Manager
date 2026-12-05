@@ -43,9 +43,13 @@
             <span class="eco-banner">{{ $cwm['banner'] }}</span>
         @endif
         <i class="fas fa-wallet"></i>
-        <h5>Ratting in Corp Wallet Manager</h5>
-        <p>Corp Wallet Manager can reach the same figures through Manager Core.</p>
-        <p class="eco-note">It does not use them yet. A later release of it does.</p>
+        <h5>Ratting in Corp Wallet Manager <span class="rm-new-badge">New</span></h5>
+        <p>For the corporations Ratting Manager tracks, Corp Wallet Manager's member page shows what each member got from ratting, bounties and ESS apart, its Profit Attribution checks the corporation's cut against what landed in the corporation journal, and its contribution drop alerts say when the member has gone quiet here.</p>
+        @if($cwm['state'] === 'on')
+            <span class="badge badge-success eco-tag">With Manager Core and Corp Wallet Manager</span>
+        @else
+            <p class="eco-note">Needs {{ $cwm['needs'] }}. Until then Corp Wallet Manager works without them.</p>
+        @endif
     </div>
     <div class="feature-item eco-box eco-{{ $roleNames['state'] }}{{ $roleNames['state'] !== 'on' ? ' eco-pulse' : '' }}">
         @if($roleNames['banner'])

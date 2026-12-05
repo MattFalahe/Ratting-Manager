@@ -38,17 +38,17 @@ final class PluginStatus
     public const PLUGINS = [
         'manager-core' => ['name' => 'Manager Core', 'role' => self::CRUCIAL, 'ready' => true, 'via' => null],
         'hr-manager' => ['name' => 'HR Manager', 'role' => self::OPTIONAL, 'ready' => true, 'via' => 'manager-core'],
-        'corp-wallet-manager' => ['name' => 'Corp Wallet Manager', 'role' => self::OPTIONAL, 'ready' => false, 'via' => 'manager-core'],
+        'corp-wallet-manager' => ['name' => 'Corp Wallet Manager', 'role' => self::OPTIONAL, 'ready' => true, 'via' => 'manager-core'],
         'seat-broadcast' => ['name' => 'SeAT Broadcast', 'role' => self::OPTIONAL, 'ready' => true, 'via' => null],
         'seat-connector' => ['name' => 'SeAT Connector', 'role' => self::OPTIONAL, 'ready' => true, 'via' => null],
     ];
 
     /**
      * Features that need another plugin. A group is met by any one plugin in
-     * it. Only HR Manager releases that read the ratting figures count for the
-     * HR feature, so it goes by that rather than by HR Manager being
-     * installed. Warlof's older Discord connector also feeds the role picker,
-     * so it counts without being listed.
+     * it. Only HR Manager and Corp Wallet Manager releases that read the
+     * ratting figures count for their features, so those go by that rather
+     * than by the plugin being installed. Warlof's older Discord connector also
+     * feeds the role picker, so it counts without being listed.
      */
     public const FEATURES = [
         'hr-ratting' => [
@@ -57,13 +57,14 @@ final class PluginStatus
         ],
         'cwm-ratting' => [
             ['role' => self::CRUCIAL, 'any' => ['manager-core']],
-            ['role' => self::OPTIONAL, 'any' => ['corp-wallet-manager']],
+            ['role' => self::OPTIONAL, 'any' => ['corp-wallet-manager-ratting']],
         ],
         'role-names' => [['role' => self::OPTIONAL, 'any' => ['seat-broadcast', 'seat-connector', 'warlof-discord']]],
     ];
 
     private const UNLISTED_NAMES = [
         'hr-manager-ratting' => 'HR Manager 1.0.2 or newer',
+        'corp-wallet-manager-ratting' => 'Corp Wallet Manager 3.0.3 or newer',
         'warlof-discord' => 'Warlof Discord',
     ];
 
@@ -83,10 +84,12 @@ final class PluginStatus
             // The same check the events make before each publish.
             'manager-core-events' => Events::knows(Events::GONE_QUIET) && Events::knows(Events::DEPARTED),
             'hr-manager' => class_exists('HrManager\HrManagerServiceProvider'),
-            // HR reads the figures through Manager Core, where Ratting Manager
-            // cannot see who asks, so this goes by the class that reads them.
+            // HR and Corp Wallet Manager read the figures through Manager Core,
+            // where Ratting Manager cannot see who asks, so these go by the
+            // class that reads them.
             'hr-manager-ratting' => class_exists('HrManager\Services\RattingManagerService'),
             'corp-wallet-manager' => class_exists('CorpWalletManager\CorpWalletManagerServiceProvider'),
+            'corp-wallet-manager-ratting' => class_exists('CorpWalletManager\Services\RattingManagerService'),
             'seat-broadcast' => in_array(DiscordRoleResolver::PROVIDER_DISCORD_ROLES_TABLE, $providers, true),
             'seat-connector' => in_array(DiscordRoleResolver::PROVIDER_SEAT_CONNECTOR, $providers, true),
             'warlof-discord' => in_array(DiscordRoleResolver::PROVIDER_WARLOF_DISCORD, $providers, true),

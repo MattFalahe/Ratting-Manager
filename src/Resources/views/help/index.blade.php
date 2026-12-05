@@ -806,7 +806,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                             With Manager Core installed, other plugins can ask Ratting Manager what a character, a player
                             or a corporation ratted. From Manager Core 1.2.1 they also hear when a regular ratter goes quiet
                             or a ratter leaves a tracked corporation, and Manager Core's Diagnostics lists Ratting Manager.
-                            HR Manager 1.0.2 is the first to use them. Without Manager Core nothing changes.
+                            HR Manager 1.0.2 and Corp Wallet Manager 3.0.3 use them. Without Manager Core nothing changes.
                             See <a href="#plugins" data-goto="plugins">Plugins &amp; Ecosystem</a>.
                         </li>
                         <li>

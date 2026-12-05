@@ -53,7 +53,7 @@ Ratting Manager works on its own.
 - **SeAT Broadcast** or **SeAT Connector**, optional: Settings lists your Discord roles to pick from for notifications and webhooks. Without either, a role is typed as its ID.
 - **Manager Core**, optional: other plugins read Ratting Manager's figures through it, for a character, a player or a corporation, and it tells them when a regular ratter goes quiet or a ratter leaves a tracked corporation. The events need Manager Core 1.2.1 or newer.
 - **HR Manager** 1.0.2 or newer, with Manager Core: its member pages, Ratter badge and Ratters count use Ratting Manager's figures for the corporations it tracks.
-- **Corp Wallet Manager**: it can reach the same figures through Manager Core, but does not use them yet.
+- **Corp Wallet Manager** 3.0.3 or newer, with Manager Core: its member page shows each member's ratting with bounties and ESS apart, Profit Attribution checks the corporation's cut against what landed in the corporation journal, and contribution drop alerts say when a member has gone quiet, for the corporations Ratting Manager tracks.
 
 Help, Plugins & Ecosystem shows which of them this server has, and Key Features marks each feature whose plugin is missing.
 

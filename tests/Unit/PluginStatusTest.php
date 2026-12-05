@@ -13,6 +13,7 @@ class PluginStatusTest extends TestCase
         'hr-manager' => false,
         'hr-manager-ratting' => false,
         'corp-wallet-manager' => false,
+        'corp-wallet-manager-ratting' => false,
         'seat-broadcast' => false,
         'seat-connector' => false,
         'warlof-discord' => false,
@@ -83,18 +84,28 @@ class PluginStatusTest extends TestCase
         $this->assertSame(['Installed/success', 'Needs Manager Core/danger'], self::labels($cutOff['plugins']['hr-manager']['badges']));
     }
 
-    public function test_corp_wallet_manager_is_coming_soon_whatever_is_installed(): void
+    public function test_corp_wallet_manager_needs_manager_core_and_a_release_that_reads_the_figures(): void
     {
-        foreach ([false, true] as $installed) {
-            $status = PluginStatus::resolve(['manager-core' => true, 'corp-wallet-manager' => $installed] + self::NONE);
+        $none = PluginStatus::resolve(self::NONE);
+        $this->assertSame('red', $none['features']['cwm-ratting']['state']);
+        $this->assertSame('Manager Core and Corp Wallet Manager 3.0.3 or newer', $none['features']['cwm-ratting']['needs']);
+        $this->assertSame(['Not installed/warning'], self::labels($none['plugins']['corp-wallet-manager']['badges']));
 
-            $this->assertSame('red', $status['features']['cwm-ratting']['state']);
-            $this->assertSame('Coming soon', $status['features']['cwm-ratting']['banner']);
-            $this->assertSame(
-                ['Coming soon/danger/pulse', $installed ? 'Installed/success' : 'Not installed/secondary'],
-                self::labels($status['plugins']['corp-wallet-manager']['badges'])
-            );
-        }
+        // An older Corp Wallet Manager is installed but does not read them.
+        $older = PluginStatus::resolve(['manager-core' => true, 'corp-wallet-manager' => true] + self::NONE);
+        $this->assertSame('yellow', $older['features']['cwm-ratting']['state']);
+        $this->assertSame('Plugin not installed', $older['features']['cwm-ratting']['banner']);
+        $this->assertSame('Corp Wallet Manager 3.0.3 or newer', $older['features']['cwm-ratting']['needs']);
+        $this->assertSame(['Installed/success'], self::labels($older['plugins']['corp-wallet-manager']['badges']));
+
+        $reads = PluginStatus::resolve(['manager-core' => true, 'corp-wallet-manager' => true, 'corp-wallet-manager-ratting' => true] + self::NONE);
+        $this->assertSame('on', $reads['features']['cwm-ratting']['state']);
+        $this->assertNull($reads['features']['cwm-ratting']['banner']);
+
+        $cutOff = PluginStatus::resolve(['corp-wallet-manager' => true, 'corp-wallet-manager-ratting' => true] + self::NONE);
+        $this->assertSame('red', $cutOff['features']['cwm-ratting']['state']);
+        $this->assertSame('Manager Core', $cutOff['features']['cwm-ratting']['needs']);
+        $this->assertSame(['Installed/success', 'Needs Manager Core/danger'], self::labels($cutOff['plugins']['corp-wallet-manager']['badges']));
     }
 
     public function test_role_names_need_one_discord_plugin_and_say_which(): void
