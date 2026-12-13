@@ -3,6 +3,7 @@
 namespace RattingManager\Services\Notification\Alerts;
 
 use RattingManager\Services\Notification\Message;
+use RattingManager\Services\Notification\PluginHealth;
 use RattingManager\Services\Notification\Reports\RattingReports;
 
 /**
@@ -31,6 +32,10 @@ final class Alerts
     {
         if (isset(self::CLASSES[$type])) {
             return self::make($type)->sample();
+        }
+
+        if ($type === PluginHealth::TYPE) {
+            return PluginHealth::sample();
         }
 
         return app(RattingReports::class)->sample($type);

@@ -97,6 +97,7 @@ class SettingsController extends Controller
             'webhookHealth' => app(WebhookDeliveryService::class)->health(7),
             'alertTypes' => NotificationTypes::keys(NotificationTypes::ALERTS),
             'reportTypes' => NotificationTypes::keys(NotificationTypes::REPORTS),
+            'pluginTypes' => NotificationTypes::keys(NotificationTypes::PLUGIN),
             'roles' => $roles,
             'roleLookup' => $lookup,
             'roleProviders' => array_map([DiscordRoleResolver::class, 'providerLabel'], DiscordRoleResolver::providers()),

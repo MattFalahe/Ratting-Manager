@@ -31,9 +31,7 @@ class RattingMetrics
      */
     public function collect(Scope $scope, Carbon $from, Carbon $to): array
     {
-        $key = 'collect:' . $scope->cacheKey() . ':' . FigureCache::range($from, $to);
-
-        $collected = FigureCache::remember($key, fn () => $this->compute($scope, $from, $to));
+        $collected = $this->figures($scope, $from, $to);
 
         // Names go on after the cache, so a character still being looked up
         // when the figures were cached is named as soon as the lookup has them.
@@ -41,6 +39,26 @@ class RattingMetrics
         $this->players->askNames(array_keys($collected['players']));
         foreach ($collected['players'] as $main => &$player) {
             $player['name'] = $this->players->name((int) $main);
+        }
+        unset($player);
+
+        return $collected;
+    }
+
+    /**
+     * The same figures with no names, for other plugins asking through
+     * Manager Core: naming a character can queue a lookup, which only a page
+     * showing the name should cause.
+     *
+     * @return array{players: array<int, array>, totals: array}
+     */
+    public function figures(Scope $scope, Carbon $from, Carbon $to): array
+    {
+        $key = 'collect:' . $scope->cacheKey() . ':' . FigureCache::range($from, $to);
+
+        $collected = FigureCache::remember($key, fn () => $this->compute($scope, $from, $to));
+
+        foreach ($collected['players'] as &$player) {
             $player['ratted'] = self::ratted($player);
         }
         unset($player);

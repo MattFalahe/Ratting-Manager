@@ -480,8 +480,15 @@
         margin-top: 10px;
     }
 
-    .eco-tag {
+    /* Two classes, so it wins over Bootstrap's .badge, which keeps a tag on
+       one line and lets the box cut it off. */
+    .feature-item .eco-tag {
+        display: inline-block;
+        max-width: 100%;
         margin-top: 10px;
+        white-space: normal;
+        text-align: left;
+        line-height: 1.4;
     }
 
     .eco-group {
@@ -787,6 +794,42 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <p class="mb-0"><small>Thanks to Bahu90, whose fork of a very early dev version gave me some insights, and to Claw [UK Corp], who tested the dev version, helped me improve the plugin and gave some valid insights.</small></p>
                 </div>
 
+                {{-- What the latest update of v1 changed that you can see on screen.
+                     Earlier updates of v1 fold away inside it, until the next What's
+                     New is written. --}}
+                <div class="recent-changes-box">
+                    <h4>
+                        <span><i class="fas fa-history"></i> In this update (1.0.1)</span>
+                        <span class="recent-changes-tag">Connection Restored</span>
+                    </h4>
+                    <p>
+                        The changes in this release you will notice without going looking.
+                        <a href="https://github.com/MattFalahe/Ratting-Manager/blob/main/CHANGELOG.md" target="_blank" rel="noopener">The changelog</a>
+                        has the complete record.
+                    </p>
+                    <ul>
+                        <li>
+                            <strong>Connected to Manager Core.</strong> <span class="rm-new-badge">New</span>
+                            With Manager Core installed, other plugins can ask Ratting Manager what a character, a player
+                            or a corporation ratted. From Manager Core 1.2.1 they also hear when a regular ratter goes quiet
+                            or a ratter leaves a tracked corporation, and Manager Core's Diagnostics lists Ratting Manager.
+                            HR Manager 1.0.2 and Corp Wallet Manager 3.0.3 use them. Without Manager Core nothing changes.
+                            See <a href="#plugins" data-goto="plugins">Plugins &amp; Ecosystem</a>.
+                        </li>
+                        <li>
+                            <strong>Plugin Health.</strong> <span class="rm-new-badge">New</span>
+                            A new notification that says when something in Ratting Manager needs an admin: notifications that
+                            reach nobody, webhooks that refuse posts, or a setting still to make. It is sent nowhere until you
+                            tick a webhook for it under Settings, Notifications. See <a href="#notifications" data-goto="notifications">Notifications</a>.
+                        </li>
+                        <li>
+                            <strong>The Dashboard reads on a phone.</strong>
+                            Its stat boxes used to stretch to a page or more each and show only their icon on a narrow
+                            screen. They stack now, icon above the figures.
+                        </li>
+                    </ul>
+                </div>
+
                 {{-- What is Ratting Manager? --}}
                 <div class="help-card">
                     <h3><i class="fas fa-info-circle"></i> What is Ratting Manager?</h3>
@@ -854,7 +897,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                         <div class="feature-item">
                             <i class="fas fa-bell"></i>
                             <h5>Notifications</h5>
-                            <p>Special spawns, ships and capsules lost, outsiders in home space, stalled data, untracked and quiet ratters, lost wallet tokens, and weekly and monthly reports.</p>
+                            <p>Special spawns, ships and capsules lost, outsiders in home space, stalled data, untracked and quiet ratters, lost wallet tokens, weekly and monthly reports, and the plugin's own health.</p>
                         </div>
                         <div class="feature-item">
                             <i class="fas fa-stethoscope"></i>
@@ -1164,6 +1207,16 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                         <li><strong>Rankings</strong>, on the same days: players ranked by hours ratted, with no ISK figures, so it can go to a members' channel.</li>
                     </ul>
                     <p>Players are ranked as a main with all their alts. A report goes once per period; one that could not be sent, or that had no webhook yet, is sent on the next day's run.</p>
+                    <h4>Plugin Health <span class="rm-new-badge">New</span></h4>
+                    <p>One post about Ratting Manager itself, for an admin channel. It lists what needs looking at, with where to fix each:</p>
+                    <ul>
+                        <li>notifications switched on with no switched-on webhook ticked for them;</li>
+                        <li>a webhook whose last post failed with nothing through since, or whose URL has to be entered again;</li>
+                        <li>a webhook set to a corporation that is no longer tracked;</li>
+                        <li>the Outsiders alert ticked for a webhook with no home space set;</li>
+                        <li>no corporation picked to track.</li>
+                    </ul>
+                    <p>It is checked once a day and sent when the list changes, again after a week while anything is left on it, and once more when everything is dealt with. To take a notification off the list, tick a webhook for it or switch it off. Like every other, it is sent nowhere until a webhook is ticked for it. A webhook for one corporation gets it too, since it is about no corporation in particular. Diagnostics, Health Checks shows the same list at any time.</p>
                 </div>
             </div>
 
@@ -1189,7 +1242,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
             <div id="commands" class="help-section">
                 <div class="help-card">
                     <h3><i class="fas fa-terminal"></i> CLI Commands</h3>
-                    <p>Run them inside SeAT's front container, for example <code>docker exec -it seat-docker-front-1 php artisan ratting-manager:process</code>. The commands that import, rebuild or drop ratting data share one lock, and <code>notify</code>, <code>send-reports</code>, <code>resolve-characters</code> and <code>track-departures</code> each have one of their own. A run that finds its lock taken says so and stops, instead of working on the same rows.</p>
+                    <p>Run them inside SeAT's front container, for example <code>docker exec -it seat-docker-front-1 php artisan ratting-manager:process</code>. The commands that import, rebuild or drop ratting data share one lock, and <code>notify</code>, <code>send-reports</code>, <code>plugin-health</code>, <code>resolve-characters</code> and <code>track-departures</code> each have one of their own. A run that finds its lock taken says so and stops, instead of working on the same rows.</p>
 
                     <h4><i class="fas fa-clock text-primary"></i> On the Schedule</h4>
                     <p>These run by themselves. The schedules are added once, and changes you make to them in SeAT are kept on update. You can also run any of them by hand. Times are EVE time.</p>
@@ -1249,6 +1302,13 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                                     <td><span class="badge badge-primary">Daily</span> 11:20</td>
                                     <td>Sends the Director Reports and Rankings that are due. Each goes once per period, and one that could not be sent goes on the next day's run.<br>
                                         <small class="text-muted">Options: <code>--weekly</code> or <code>--monthly</code> one kind only, <code>--force</code> send the last period again</small>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>ratting-manager:plugin-health</code> <span class="rm-new-badge">New</span></td>
+                                    <td><span class="badge badge-primary">Daily</span> 05:13</td>
+                                    <td>Sends the Plugin Health post when its list has changed, or a week after the last one while anything is left on it. Does nothing while no webhook is ticked for it.<br>
+                                        <small class="text-muted">Options: <code>--show</code> list the findings here and send nothing, <code>--force</code> send the list even if nothing has changed</small>
                                     </td>
                                 </tr>
                                 <tr>
@@ -1515,6 +1575,7 @@ docker compose -f docker-compose.yml -f docker-compose.mariadb.yml -f docker-com
                     <p>Discord or Slack is refusing the posts.</p>
                     <ul>
                         <li>Diagnostics, Notification Testing shows every send with the answer it got, and each webhook's delivery health.</li>
+                        <li>Plugin Health names a webhook whose last post failed, if it is ticked for another one that works.</li>
                         <li>A deleted Discord webhook answers 404: make a new one and paste its URL with the webhook's edit button.</li>
                         <li>URLs are encrypted with SeAT's <code>APP_KEY</code>. If the key changed, or the database came from another server, Settings says the URL has to be entered again, and nothing is sent until it is.</li>
                     </ul>
@@ -1595,7 +1656,7 @@ $(function () {
         // Picking a section ends a search.
         $('#helpSearch').val('');
         $('.help-content').removeClass('help-searching');
-        $('.help-card, .whats-new-box').show();
+        $('.help-card, .whats-new-box, .recent-changes-box').show();
     });
 
     if (window.location.hash) {
@@ -1638,12 +1699,12 @@ $(function () {
         searchTimeout = setTimeout(function () {
             if (query.length < 2) {
                 $('.help-content').removeClass('help-searching');
-                $('.help-card, .whats-new-box').show();
+                $('.help-card, .whats-new-box, .recent-changes-box').show();
                 return;
             }
 
             $('.help-content').addClass('help-searching');
-            $('.help-card, .whats-new-box').each(function () {
+            $('.help-card, .whats-new-box, .recent-changes-box').each(function () {
                 $(this).toggle($(this).text().toLowerCase().indexOf(query) !== -1);
             });
         }, 300);

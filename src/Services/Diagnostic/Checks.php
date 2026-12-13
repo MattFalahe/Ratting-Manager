@@ -11,6 +11,7 @@ use RattingManager\Services\Character\Departures;
 use RattingManager\Services\Character\Players;
 use RattingManager\Services\Configuration\Settings;
 use RattingManager\Services\Configuration\SettingsRegistry;
+use RattingManager\Services\Notification\PluginHealth;
 use RattingManager\Services\Npc\NpcRegistry;
 use RattingManager\Services\Ratting\CharacterDays;
 use RattingManager\Services\Ratting\RawTicks;
@@ -54,6 +55,7 @@ class Checks
         'ratting-manager:notify',
         'ratting-manager:poll-system-kills',
         'ratting-manager:send-reports',
+        'ratting-manager:plugin-health',
         'ratting-manager:track-departures',
         'ratting-manager:drop-old-ticks',
     ];
@@ -81,6 +83,7 @@ class Checks
             $this->lastImport(),
             $this->characterLookups(),
             $this->notifications(),
+            $this->pluginHealth(),
             $this->systemKills(),
         ];
     }
@@ -663,18 +666,7 @@ class Checks
             return ['label' => 'Notifications', 'status' => 'warn', 'message' => "{$lost} webhook(s) have a URL that could not be decrypted, because SeAT's APP_KEY has changed or this database came from another server, so nothing is sent to them. Enter it again under Settings, Webhooks."];
         }
 
-        $nowhere = DB::table('ratting_manager_notification_types as t')
-            ->where('t.enabled', true)
-            ->whereNotExists(function ($q) {
-                $q->from('ratting_manager_type_webhook as b')
-                    ->join('ratting_manager_webhooks as w', 'w.id', '=', 'b.webhook_id')
-                    ->whereColumn('b.type_id', 't.id')
-                    ->where('b.enabled', true)
-                    ->where('w.enabled', true);
-            })
-            ->pluck('t.type_key')
-            ->map(fn ($k) => \RattingManager\Services\Notification\NotificationTypes::has($k) ? \RattingManager\Services\Notification\NotificationTypes::name($k) : $k)
-            ->all();
+        $nowhere = array_values(PluginHealth::unreached());
 
         $since = now()->subDay();
         $failed = DB::table('ratting_manager_webhook_deliveries')->where('attempted_at', '>=', $since)->where('success', false)->count();
@@ -703,6 +695,39 @@ class Checks
         }
 
         return ['label' => 'Notifications', 'status' => $nowhere === [] ? 'ok' : 'info', 'message' => $message];
+    }
+
+    /**
+     * The list the Plugin Health post sends, whether or not a webhook takes it.
+     * A warning only for a webhook that is broken: what is simply not set up
+     * may be meant that way.
+     */
+    public function pluginHealth(): array
+    {
+        if (!Schema::hasTable('ratting_manager_webhooks')) {
+            return ['label' => 'Plugin Health', 'status' => 'warn', 'message' => 'The notification tables are missing. The migrations have not run.'];
+        }
+
+        $health = app(PluginHealth::class);
+        $findings = $health->findings();
+        $sent = $health->hasRecipients() ? '' : ' No webhook is ticked for the Plugin Health post, so this is not sent anywhere.';
+
+        if ($findings === []) {
+            return ['label' => 'Plugin Health', 'status' => 'ok', 'message' => 'Nothing outstanding.' . $sent];
+        }
+
+        // Numbered, since two webhooks can share a name.
+        $details = [];
+        foreach ($findings as $i => $finding) {
+            $details[($i + 1) . '. ' . $finding['title']] = $finding['detail'] . ' Where: ' . $finding['action'] . '.';
+        }
+
+        return [
+            'label' => 'Plugin Health',
+            'status' => array_filter($findings, fn (array $f) => str_starts_with($f['key'], 'webhook_')) !== [] ? 'warn' : 'info',
+            'message' => count($findings) . ' thing(s) to look at.' . $sent,
+            'details' => $details,
+        ];
     }
 
     /** ESI's hourly kill counts, which the Outsiders alert compares against. */

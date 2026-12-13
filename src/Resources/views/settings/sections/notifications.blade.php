@@ -50,11 +50,11 @@
         </div>
     </div>
 
-    @foreach([\RattingManager\Services\Notification\NotificationTypes::ALERTS => $alertTypes, \RattingManager\Services\Notification\NotificationTypes::REPORTS => $reportTypes] as $group => $keys)
+    @foreach([$types::ALERTS => $alertTypes, $types::REPORTS => $reportTypes, $types::PLUGIN => $pluginTypes] as $group => $keys)
         <div class="card card-dark">
             <div class="card-header">
                 <h3 class="card-title">
-                    <i class="fas {{ $group === 'alerts' ? 'fa-exclamation-circle' : 'fa-file-alt' }}"></i>
+                    <i class="fas {{ [$types::ALERTS => 'fa-exclamation-circle', $types::REPORTS => 'fa-file-alt', $types::PLUGIN => 'fa-heartbeat'][$group] }}"></i>
                     {{ trans('ratting-manager::notifications.group_' . $group) }}
                 </h3>
             </div>

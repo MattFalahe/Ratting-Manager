@@ -22,7 +22,7 @@ return [
     'when_to_use' => 'When to use:',
     'heads_up' => 'Heads up:',
 
-    'health_what' => 'Quick checks that the plugin has what it needs: the SeAT tables it reads, its own tables, the corporations to track, its schedules, and when the import last ran.',
+    'health_what' => 'Quick checks that the plugin has what it needs: the SeAT tables it reads, its own tables, the corporations to track, its schedules, when the import last ran, and what the Plugin Health post would say.',
     'health_when' => 'First place to look when a page is empty or out of date.',
     'master_what' => 'Follows the data from SeAT\'s wallet journals to the figures on the pages: whether the corporation journal is coming in, how many ratters have wallet tokens, whether income worked out from the corporation\'s cut matches what characters really received, and which rats could not be placed.',
     'master_when' => 'After setup, after a SeAT update, or when a figure looks wrong.',

@@ -14,6 +14,9 @@ final class NotificationTypes
     public const ALERTS = 'alerts';
     public const REPORTS = 'reports';
 
+    /** About the plugin itself, for whoever runs it rather than for a ratting channel. */
+    public const PLUGIN = 'plugin';
+
     /** key => [group, embed colour, Font Awesome icon] */
     private const TYPES = [
         'special_spawn' => [self::ALERTS, 0xC98500, 'fa-star'],
@@ -28,6 +31,7 @@ final class NotificationTypes
         'director_report_monthly' => [self::REPORTS, 0x667EEA, 'fa-file-invoice-dollar'],
         'rankings_weekly' => [self::REPORTS, 0x199E70, 'fa-trophy'],
         'rankings_monthly' => [self::REPORTS, 0x199E70, 'fa-trophy'],
+        'plugin_health' => [self::PLUGIN, 0x667EEA, 'fa-heartbeat'],
     ];
 
     /** @return string[] */

@@ -5,6 +5,7 @@ namespace RattingManager\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use RattingManager\Services\Character\Departures;
+use RattingManager\Services\Ecosystem\Events;
 
 /**
  * Finds out exactly when ratters left a tracked corporation, so pages can say
@@ -33,6 +34,11 @@ class TrackDeparturesCommand extends Command
                 'Departures: %d read from a corporation history, %d with no history yet, %d left for the next run.',
                 $counts['exact'], $counts['seen'], $counts['left']
             ));
+
+            if ($counts['recorded'] !== []) {
+                $published = app(Events::class)->departed($counts['recorded']);
+                $this->info(sprintf('%d published for other plugins.', $published));
+            }
 
             return Command::SUCCESS;
         } finally {

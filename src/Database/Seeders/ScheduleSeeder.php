@@ -86,6 +86,16 @@ class ScheduleSeeder extends AbstractScheduleSeeder
                 'ping_before' => null,
                 'ping_after' => null,
             ],
+            // After the nightly runs. Sends only when its list has changed, or
+            // weekly while something is left on it.
+            [
+                'command' => 'ratting-manager:plugin-health',
+                'expression' => '13 5 * * *',
+                'allow_overlap' => false,
+                'allow_maintenance' => false,
+                'ping_before' => null,
+                'ping_after' => null,
+            ],
             // When ratters who have moved left their tracked corporation.
             [
                 'command' => 'ratting-manager:track-departures',

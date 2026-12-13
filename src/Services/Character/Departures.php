@@ -44,30 +44,64 @@ class Departures
     /**
      * Look up the characters who have moved and whose move is not on file.
      *
-     * @return array{exact: int, seen: int, left: int}
+     * recorded lists the moves on file for the first time, for Manager Core.
+     * A move first seen and now read from a history is not new: it was
+     * recorded when it was seen.
+     *
+     * @return array{exact: int, seen: int, left: int, recorded: array<int, array{character_id: int, corporation_id: int, left_at: string, left_exact: bool, next_corporation_id: int}>}
      */
     public function track(): array
     {
         $due = $this->due();
-        $counts = ['exact' => 0, 'seen' => 0, 'left' => max(0, count($due) - self::PER_RUN)];
+        $counts = ['exact' => 0, 'seen' => 0, 'left' => max(0, count($due) - self::PER_RUN), 'recorded' => []];
 
         foreach (array_slice($due, 0, self::PER_RUN) as $move) {
             $found = $this->fromHistory($move);
 
             if ($found !== null) {
-                DB::transaction(function () use ($move, $found) {
+                $new = DB::transaction(function () use ($move, $found) {
+                    $seenBefore = $this->seenSince($move);
                     DB::table(self::TABLE)->where('character_id', $move['character_id'])->where('corporation_id', $move['corporation_id'])->where('source', self::SEEN)->delete();
-                    $this->store($move, $found['left_at'], $found['next_corporation_id'], $found['source']);
+
+                    return $this->store($move, $found['left_at'], $found['next_corporation_id'], $found['source']) && !$seenBefore;
                 });
+                if ($new) {
+                    $counts['recorded'][] = self::recorded($move, $found['left_at'], $found['next_corporation_id'], true);
+                }
                 $counts['exact']++;
                 continue;
             }
 
-            $this->noticed($move);
+            if ($recorded = $this->noticed($move)) {
+                $counts['recorded'][] = $recorded;
+            }
             $counts['seen']++;
         }
 
         return $counts;
+    }
+
+    /** @return array{character_id: int, corporation_id: int, left_at: string, left_exact: bool, next_corporation_id: int} */
+    private static function recorded(array $move, string $leftAt, int $nextCorporation, bool $exact): array
+    {
+        return [
+            'character_id' => (int) $move['character_id'],
+            'corporation_id' => (int) $move['corporation_id'],
+            'left_at' => $leftAt,
+            'left_exact' => $exact,
+            'next_corporation_id' => $nextCorporation,
+        ];
+    }
+
+    /** Whether this move, the one after their last ratting there, is already on file as seen. */
+    private function seenSince(array $move): bool
+    {
+        return DB::table(self::TABLE)
+            ->where('character_id', $move['character_id'])
+            ->where('corporation_id', $move['corporation_id'])
+            ->where('source', self::SEEN)
+            ->where('left_at', '>=', $move['last_day'])
+            ->exists();
     }
 
     /**
@@ -186,33 +220,30 @@ class Departures
      * it was asked about again. SeAT's row says when SeAT saw the change, which
      * can be well before this run on an install new to this.
      */
-    private function noticed(array $move): void
+    private function noticed(array $move): ?array
     {
-        $known = DB::table(self::TABLE)
-            ->where('character_id', $move['character_id'])
-            ->where('corporation_id', $move['corporation_id'])
-            ->where('source', self::SEEN)
-            ->where('left_at', '>=', $move['last_day'])
-            ->exists();
-
-        if ($known) {
+        if ($this->seenSince($move)) {
             DB::table(self::TABLE)
                 ->where('character_id', $move['character_id'])
                 ->where('corporation_id', $move['corporation_id'])
                 ->where('source', self::SEEN)
                 ->update(['updated_at' => now()]);
 
-            return;
+            return null;
         }
 
         $asOf = $move['as_of'] ? Carbon::parse($move['as_of'])->format('Y-m-d H:i:s') : now()->format('Y-m-d H:i:s');
+        $leftAt = max($asOf, $move['last_day'] . ' 00:00:00');
 
-        $this->store($move, max($asOf, $move['last_day'] . ' 00:00:00'), $move['now'], self::SEEN);
+        return $this->store($move, $leftAt, $move['now'], self::SEEN)
+            ? self::recorded($move, $leftAt, (int) $move['now'], false)
+            : null;
     }
 
-    private function store(array $move, string $leftAt, int $nextCorporation, string $source): void
+    /** @return bool whether the row was written, and not already there */
+    private function store(array $move, string $leftAt, int $nextCorporation, string $source): bool
     {
-        DB::table(self::TABLE)->insertOrIgnore([
+        return DB::table(self::TABLE)->insertOrIgnore([
             'character_id' => $move['character_id'],
             'corporation_id' => $move['corporation_id'],
             'left_at' => $leftAt,
@@ -220,6 +251,6 @@ class Departures
             'source' => $source,
             'created_at' => now(),
             'updated_at' => now(),
-        ]);
+        ]) > 0;
     }
 }

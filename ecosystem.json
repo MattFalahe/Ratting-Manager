@@ -1,0 +1,17 @@
+{
+    "plugin": "ratting-manager",
+    "manager_core": { "relation": "optional", "minimum": "1.2.1" },
+    "migration_identifier": "ratting_manager",
+    "publishes": ["ratting.gone_quiet", "ratting.departed"],
+    "subscribes": [],
+    "capabilities": {
+        "provides": [
+            "ratting.getCharacterSummaries",
+            "ratting.getPlayerSummary",
+            "ratting.getCorpRatters",
+            "ratting.getCorpGoneQuiet"
+        ],
+        "calls": []
+    },
+    "routes": { "serves": [], "uses": [] }
+}
