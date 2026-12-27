@@ -12,7 +12,7 @@
             'icon' => 'fa-users',
             'url' => 'https://github.com/MattFalahe/HR-Manager',
             'text' => 'Follows your members and applicants: who is active, who has gone quiet, and what each one gives back to the corporation.',
-            'here' => 'From HR Manager 1.0.2, its member pages show what each member got from ratting and what they paid the corporation, for the corporations Ratting Manager tracks, and its Ratter badge and Ratters count go by the same figures. It reaches them through Manager Core.',
+            'here' => 'From HR Manager 1.0.2, its member pages show what each member got from ratting and what they paid the corporation, for the corporations Ratting Manager tracks, and its Ratter badge and Ratters count go by the same figures. From HR Manager 1.1.0, its My Corp page shows members their own ratting month by month, and Corp Year shows directors the whole corporation\'s. It reaches them through Manager Core.',
         ],
         'corp-wallet-manager' => [
             'icon' => 'fa-wallet',

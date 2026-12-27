@@ -4,6 +4,7 @@ namespace RattingManager\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use RattingManager\Services\Diagnostic\JobRuns;
 use RattingManager\Services\Notification\NotificationTypes;
 use RattingManager\Services\Notification\Reports\RattingReports;
 
@@ -49,6 +50,10 @@ class SendReportsCommand extends Command
                 foreach ($sent as $s) {
                     $this->line(sprintf('  %-24s corporation %d, %s: %d of %d webhook(s)', $s['type'], $s['corporation'], $s['period'], $s['delivered'], $s['bindings']));
                 }
+            }
+
+            if (count($cadences) === 2) {
+                app(JobRuns::class)->finished('ratting-manager:send-reports');
             }
         } finally {
             $lock->release();

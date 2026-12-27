@@ -9,6 +9,7 @@ use RattingManager\Services\Configuration\CorporationDirectory;
 use RattingManager\Services\Configuration\Settings;
 use RattingManager\Services\Notification\DiscordRoleResolver;
 use RattingManager\Services\Notification\NotificationTypes;
+use RattingManager\Services\Notification\Reports\RankingChoices;
 use RattingManager\Services\Notification\RoutingMap;
 use RattingManager\Services\Notification\WebhookDeliveryService;
 use RattingManager\Services\Ratting\RawTicks;
@@ -111,6 +112,7 @@ class SettingsController extends Controller
                 'ship_lost_minutes' => $settings->get('notifications.ship_lost_minutes'),
                 'rankings_size' => $settings->get('notifications.rankings_size'),
             ],
+            'rankingChoices' => collect(RankingChoices::TYPES)->mapWithKeys(fn ($type) => [$type => RankingChoices::all($settings, $type)])->all(),
             'homeSpace' => [
                 'set' => $homeSpace->isSet(),
                 'systems_watched' => count($homeSpace->systems()),

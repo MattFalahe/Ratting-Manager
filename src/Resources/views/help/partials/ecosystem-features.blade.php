@@ -16,7 +16,7 @@
             <span class="eco-banner">{{ $hub['banner'] }}</span>
         @endif
         <i class="fas fa-network-wired"></i>
-        <h5>Manager Core: The Ecosystem Era <span class="rm-new-badge">New</span></h5>
+        <h5>Manager Core: The Ecosystem Era</h5>
         <p>Manager Core links the plugins: what happens in one reaches the others, one can ask another for what it knows, and they share prices instead of each fetching its own.</p>
         <p>Through it, other plugins can ask Ratting Manager what a character, a player or a corporation ratted, and from Manager Core {{ \RattingManager\Services\Ecosystem\PluginStatus::HUB_EVENTS_FROM }} they hear when a regular ratter goes quiet or a ratter leaves a tracked corporation.</p>
         @if(!$hub['installed'])
@@ -30,8 +30,8 @@
             <span class="eco-banner">{{ $hr['banner'] }}</span>
         @endif
         <i class="fas fa-users"></i>
-        <h5>Ratting in HR Manager <span class="rm-new-badge">New</span></h5>
-        <p>For the corporations Ratting Manager tracks, HR Manager's member pages show what each member got from ratting and what they paid the corporation, and its Ratter badge and Ratters count go by the same figures.</p>
+        <h5>Ratting in HR Manager</h5>
+        <p>For the corporations Ratting Manager tracks, HR Manager's member pages show what each member got from ratting and what they paid the corporation, and its Ratter badge and Ratters count go by the same figures. From HR Manager 1.1.0, its My Corp page shows members their own ratting month by month, and Corp Year the whole corporation's. <span class="rm-new-badge">New</span></p>
         @if($hr['state'] === 'on')
             <span class="badge badge-success eco-tag">With Manager Core and HR Manager</span>
         @else
@@ -43,7 +43,7 @@
             <span class="eco-banner">{{ $cwm['banner'] }}</span>
         @endif
         <i class="fas fa-wallet"></i>
-        <h5>Ratting in Corp Wallet Manager <span class="rm-new-badge">New</span></h5>
+        <h5>Ratting in Corp Wallet Manager</h5>
         <p>For the corporations Ratting Manager tracks, Corp Wallet Manager's member page shows what each member got from ratting, bounties and ESS apart, its Profit Attribution checks the corporation's cut against what landed in the corporation journal, and its contribution drop alerts say when the member has gone quiet here.</p>
         @if($cwm['state'] === 'on')
             <span class="badge badge-success eco-tag">With Manager Core and Corp Wallet Manager</span>

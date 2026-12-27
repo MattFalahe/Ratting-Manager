@@ -192,6 +192,13 @@
     }
     .ratting-manager-wrapper.diagnostic-page .diag-kv dt { color: #8b95a5; font-weight: 500; }
     .ratting-manager-wrapper.diagnostic-page .diag-kv dd { margin: 0; color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    /* A long name beside its value leaves no room for the value on a phone. */
+    @media (max-width: 768px) {
+        .ratting-manager-wrapper.diagnostic-page .diag-kv { grid-template-columns: minmax(0, 1fr); gap: 0; }
+        .ratting-manager-wrapper.diagnostic-page .diag-kv dt,
+        .ratting-manager-wrapper.diagnostic-page .diag-kv dd { overflow-wrap: anywhere; }
+        .ratting-manager-wrapper.diagnostic-page .diag-kv dd { margin-bottom: 0.5rem; }
+    }
 
     .ratting-manager-wrapper.diagnostic-page .diag-summary {
         padding: 1rem 1.25rem;

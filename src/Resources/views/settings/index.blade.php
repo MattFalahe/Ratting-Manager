@@ -129,6 +129,11 @@
         $(this).closest('.rm-notif-type').attr('data-enabled', this.checked ? '1' : '0');
     });
 
+    // A ranking that is off keeps its figures choice for when it is ticked again.
+    $('.rm-rank-on').on('change', function () {
+        $(this).closest('.rm-rank-choice').attr('data-on', this.checked ? '1' : '0');
+    });
+
     // One modal for adding and editing, moved to <body> so the page's
     // stacking never covers it.
     var $modal = $('#rm-webhook-modal').appendTo('body');

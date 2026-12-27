@@ -29,8 +29,8 @@ Release history lives in the [CHANGELOG](CHANGELOG.md).
 - **Fleets are counted properly.** Fleet members who share bounties each get a tick with the same time, system and list of rats. Their ISK adds up per character as it should, and the rats are counted once.
 - **Special spawns** -- Officers, commanders, clone soldiers and capital rats are listed as they are killed, once per spawn however many fleet members shared it, along with any NPC types an admin adds to watch.
 - **Discord and Slack notifications** *(Admin sets up)* -- Alerts for special spawns, ratting ships and capsules lost, outsiders ratting in home space, stalled data, untracked ratters, lost wallet tokens and players gone quiet, weekly and monthly reports, and a Plugin Health post when the plugin itself needs an admin. The **Director Report** has what the players earned, what landed in the corporation's wallet and the tax rate, and players ranked by income, hours, ISK per hour and corporation tax paid; the **Rankings** post ranks by hours only, with no ISK, for members' channels. Players are ranked as a main with all their alts. Each notification goes to the webhooks ticked for it, with a role of its own per webhook or a default; the **Routing Map** shows where everything goes and who it pings. Set up the way Structure Manager's are.
-- **Shared with other plugins** *(with Manager Core)* -- Other plugins can ask what a character, a player or a corporation ratted, worked out by the same code as the pages so the numbers match, and from Manager Core 1.2.1 they hear when a regular ratter goes quiet or a ratter leaves a tracked corporation. HR Manager 1.0.2 and Corp Wallet Manager 3.0.3 use them. Without Manager Core nothing is shared and nothing else changes. See [Other plugins](#other-plugins).
-- **Diagnostics** *(Server admin)* -- Health Checks, a Master Test that follows the data from the journals to the figures (including how close worked-out income comes to what characters really received), Settings Health, Data Integrity, a Tick Trace that follows one journal row through everything the plugin does with it, and Notification Testing, which sends a sample of any notification to any webhook and shows each webhook's delivery health.
+- **Shared with other plugins** *(with Manager Core)* -- Other plugins can ask what a character, a player or a corporation ratted, and what a character ratted month by month, worked out by the same code as the pages so the numbers match, and from Manager Core 1.2.1 they hear when a regular ratter goes quiet or a ratter leaves a tracked corporation. HR Manager 1.0.2 and Corp Wallet Manager 3.0.3 use them. Without Manager Core nothing is shared and nothing else changes. See [Other plugins](#other-plugins).
+- **Diagnostics** *(Server admin)* -- Health Checks, which also notice a scheduled job that has stopped, a Master Test that follows the data from the journals to the figures (including how close worked-out income comes to what characters really received), Settings Health, Data Integrity, a Tick Trace that follows one journal row through everything the plugin does with it, and Notification Testing, which sends a sample of any notification to any webhook and shows each webhook's delivery health.
 
 ## Requirements
 
@@ -52,7 +52,7 @@ Ratting Manager works on its own.
 
 - **SeAT Broadcast** or **SeAT Connector**, optional: Settings lists your Discord roles to pick from for notifications and webhooks. Without either, a role is typed as its ID.
 - **Manager Core**, optional: other plugins read Ratting Manager's figures through it, for a character, a player or a corporation, and it tells them when a regular ratter goes quiet or a ratter leaves a tracked corporation. The events need Manager Core 1.2.1 or newer.
-- **HR Manager** 1.0.2 or newer, with Manager Core: its member pages, Ratter badge and Ratters count use Ratting Manager's figures for the corporations it tracks.
+- **HR Manager** 1.0.2 or newer, with Manager Core: its member pages, Ratter badge and Ratters count use Ratting Manager's figures for the corporations it tracks. From 1.1.0, members see their own ratting month by month on its My Corp page, and directors the whole corporation's on Corp Year.
 - **Corp Wallet Manager** 3.0.3 or newer, with Manager Core: its member page shows each member's ratting with bounties and ESS apart, Profit Attribution checks the corporation's cut against what landed in the corporation journal, and contribution drop alerts say when a member has gone quiet, for the corporations Ratting Manager tracks.
 
 Help, Plugins & Ecosystem shows which of them this server has, and Key Features marks each feature whose plugin is missing.
@@ -125,7 +125,7 @@ Nothing is sent until an admin sets it up:
 | **Wallet token lost** | A ratter's token is lost or revoked, or their journal stops coming in, with the last day it can come back and lose nothing. Again a week before that day. |
 | **Ratter gone quiet** | Players new to the Gone quiet list, not counting anyone who stopped because they left. |
 | **Director Report** | Weekly on Monday and monthly on the 1st, for the period before. For directors. |
-| **Rankings** | Same days, ranked by hours with no ISK. For members. |
+| **Rankings** | Same days, for members. Ranked by hours, ISK earned, ISK per hour or any mix, each with its figures or only the names. By hours until an admin picks something else. |
 | **Plugin Health** | Something in Ratting Manager itself needs an admin: notifications that reach nobody, a webhook that refuses posts or has to have its URL entered again, a webhook for a corporation no longer tracked, Outsiders with no home space, or no corporation picked. Checked daily and sent when the list changes, weekly while anything is left on it, and once when it is clear. For an admin channel. |
 
 Each alert remembers what it has sent and never sends the same thing twice.
@@ -234,7 +234,9 @@ Each tier includes the ones below it, so a director does not also need Member.
 | `ratting-manager.director` | Director | For the tracked corporations their characters are in now: the Corporation tab, the Monthly Report, the full leaderboard with every player's ISK and ISK per hour and its CSV downloads, and the Ratter Lookup |
 | `ratting-manager.admin` | Admin | All of that for every tracked corporation, plus settings and notifications |
 
-**Diagnostics** is not on any of these. Only SeAT's server admins, the users with SeAT's own Administrator setting, can open it or see its section in Help.
+**Diagnostics** is not on any of these. Only SeAT's server admins, the users with SeAT's own Administrator setting, can open it, see it in the menu (right above Settings) or see its section in Help.
+
+**Help & Documentation** follows the permissions: each reader gets the parts about the pages they can open, plus everything for the permissions below theirs, and the search looks through those only.
 
 A director with no character in a tracked corporation gets the member pages. **Close the pages to people who have left**, under Settings, can also close the member and director pages to anyone with no character in a tracked corporation now. It is off by default; Help stays open, and admins are never closed out.
 
@@ -290,6 +292,10 @@ They cover the sums and rules, and read the source for what would otherwise only
 A tick reaches the pages about one to two hours after it pays out: ESI caches the wallet journal for an hour, SeAT pulls it about hourly, and the plugin reads it every half hour.
 
 Dashboard figures are cached until the next import changes them, so a page shows the same figures between imports however often it is opened.
+
+## Support my work
+
+I'm an EVE Online Partner. If you buy something in the [EVE Online store](https://store.eveonline.com/), enter my creator code `MATTFALAHE` at checkout. It costs you nothing extra and supports my plugins.
 
 ## License
 

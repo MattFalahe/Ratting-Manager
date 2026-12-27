@@ -2,6 +2,38 @@
 
 All notable changes to Ratting Manager will be documented in this file.
 
+## [1.0.2] - 2026-12-27 - The Ecosystem Era: In Sync
+
+**Backwards compatible.** No migration, and no settings you have to change. Update to it before HR Manager 1.1.0, or together with it.
+
+### 🔗 Manager Core
+
+- **Other plugins can read ratting month by month.** With Manager Core installed, `ratting.getCharacterMonths` answers with what each character got from ratting and what the corporation got of it in every calendar month Ratting Manager keeps, up to 25. The answers so far only gave one total for the last months. It names the systems they ratted in most as well. HR Manager 1.1.0 uses it for each member's months on its My Corp page and the whole corporation's on Corp Year, so they match Ratting Manager. With an older Ratting Manager it goes by the wallets of members signed in to SeAT, which gives less.
+
+### 🔔 Notifications
+
+- **The Rankings posts rank by what you pick**: hours ratted, ISK earned, ISK per hour, or any mix of them, with a list for each. Every list can show its figures or only the names in order, so a members' channel can see who earned the most without anyone's ISK. The totals at the top follow the same choice.
+- **The weekly and the monthly post have their own choices**, on their cards under Settings, Notifications. Both stay on hours, as before, until you change them.
+
+### 📖 Help
+
+- **Help shows each reader what concerns them.** A member gets the pages they can open and what the figures mean, a director also the Corporation tab, the Monthly Report and the Ratter Lookup, and an admin also Settings, Notifications and Troubleshooting. Commands, Custom Styling and Diagnostics are for SeAT's server admins. Whoever is higher up reads everything below. It goes by the permissions people already have, and what isn't for a reader is left out of the page, so the search doesn't find it either.
+- **The search says so when nothing matches**, where the page used to go empty.
+- **What's New in v1 carries the era's name only.** Ratting Manager talks to other plugins since 1.0.1, so Connection Lost no longer fits there.
+- **Getting Started has a part for members**: which characters to add to SeAT, how long a tick takes to show, and where to look.
+- **Help and the README say how to support my work.** I'm an EVE Online Partner, and Help's Overview and the README have my creator code for the EVE Online store.
+
+### 🩺 Diagnostics
+
+- **It is in the menu now**, right above Settings, for SeAT's server admins only. Nobody else sees the entry or can open the page.
+- **It notices a scheduled job that has stopped.** Health Checks and the Master Test only looked at whether the jobs were on the schedule, so alerts or daily reports could stop and nothing said so. Each job now records when it finished, and the check warns once two due runs in a row have not, or when an alert failed on the last run. It goes by the times on your schedule, changed ones included. Runs are recorded from this version on, so a daily job can take a day to show.
+
+### 🐛 Fixed
+
+- **The icons in the coloured boxes on the Dashboard and the Monthly Report show.** An old stylesheet rule pushed them out of the box. The same rule could put an open list under the fields below it.
+- **Pages no longer scroll sideways on a phone.** The Dashboard's hour-of-the-week grid and the Ratter Lookup's table scroll inside their cards, long ISK figures fit their boxes, and Help's tables and release names wrap.
+- **CSV downloads no longer fill the log on PHP 8.4**, which gave a deprecation notice for every line written. The files are the same as before.
+
 ## [1.0.1] - 2026-12-14 - The Ecosystem Era: Connection Restored
 
 **Backwards compatible.** No migration. One new daily schedule, added when the containers restart.

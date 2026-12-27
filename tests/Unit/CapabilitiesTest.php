@@ -47,6 +47,38 @@ class CapabilitiesTest extends TestCase
         $this->assertSame('2025-12-04 00:00:00', $from->toDateTimeString());
     }
 
+    public function test_calendar_months_are_whole_and_this_one_is_the_last(): void
+    {
+        $now = self::at('2026-12-31 23:00:00');
+
+        $this->assertSame('2026-12', Capabilities::firstMonth(1, $now));
+        $this->assertSame('2026-01', Capabilities::firstMonth(12, $now));
+        $this->assertSame('2026-12', Capabilities::firstMonth(0, $now));
+        $this->assertSame('2024-12', Capabilities::firstMonth(500, $now));
+    }
+
+    public function test_a_calendar_month_adds_up_its_systems_and_names_them_most_first(): void
+    {
+        $row = fn (int $id, string $month, int $system, float $bounty, float $ess, float $tax) => (object) [
+            'character_id' => $id, 'month' => $month, 'solar_system_id' => $system,
+            'bounty' => $bounty, 'ess' => $ess, 'estimated' => 0, 'corp_tax' => $tax,
+        ];
+        $months = Capabilities::byMonth([
+            $row(93000001, '2026-11', 30000001, 100.0, 50.0, 15.0),
+            $row(93000001, '2026-11', 30000002, 900.0, 0.0, 90.0),
+            $row(93000001, '2026-12', 0, 10.0, 0.0, 1.0),
+            $row(93000002, '2026-11', 30000001, 5.0, 0.0, 0.5),
+        ]);
+
+        $this->assertSame(1050.0, $months[93000001]['2026-11']['received']);
+        $this->assertSame(50.0, $months[93000001]['2026-11']['ess']);
+        $this->assertSame(105.0, $months[93000001]['2026-11']['corp_tax']);
+        $this->assertSame(1155.0, $months[93000001]['2026-11']['ratted']);
+        $this->assertSame([30000002 => 900.0, 30000001 => 150.0], $months[93000001]['2026-11']['systems']);
+        $this->assertSame([], $months[93000001]['2026-12']['systems']);
+        $this->assertSame(5.0, $months[93000002]['2026-11']['received']);
+    }
+
     public function test_the_end_of_a_long_month_does_not_run_into_the_next(): void
     {
         [$from] = Capabilities::window(1, self::at('2026-03-31 08:00:00'));
@@ -97,6 +129,6 @@ class CapabilitiesTest extends TestCase
         sort($registered);
 
         $this->assertSame($listed, $registered);
-        $this->assertCount(4, $registered);
+        $this->assertCount(5, $registered);
     }
 }

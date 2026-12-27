@@ -1259,8 +1259,11 @@
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
 }
 
+/* The number stays on top of the icon where a narrow box makes them meet. */
 .ratting-manager-dashboard .small-box > .inner {
     padding: 10px;
+    position: relative;
+    z-index: 1;
 }
 
 .ratting-manager-dashboard .small-box > .small-box-footer {
@@ -1823,8 +1826,17 @@
         font-size: 60px;
     }
     
-    .small-box h3 {
+    /* Scoped like the size it overrides, or the full one wins and a long
+       ISK figure is cut off at the edge of the box. */
+    .ratting-manager-dashboard .small-box h3,
+    .ratting-manager-wrapper .small-box h3 {
         font-size: 1.5rem;
+    }
+
+    /* 24 hours do not fit, so the grid scrolls inside its card. */
+    .ratting-manager-dashboard .rm-heatmap,
+    .ratting-manager-wrapper .rm-heatmap {
+        overflow-x: auto;
     }
     
     /* Dashboard grid becomes single column */
@@ -1853,11 +1865,13 @@
         font-size: 0.75rem;
     }
     
-    .small-box h3 {
+    .ratting-manager-dashboard .small-box h3,
+    .ratting-manager-wrapper .small-box h3 {
         font-size: 1.25rem;
     }
     
-    .small-box p {
+    .ratting-manager-dashboard .small-box p,
+    .ratting-manager-wrapper .small-box p {
         font-size: 0.875rem;
     }
     
@@ -1946,15 +1960,6 @@
 .ratting-manager-wrapper .small-box:focus-within {
     outline: 2px solid #667eea;
     outline-offset: 2px;
-}
-
-/* ============================================
-   Performance Optimizations
-   ============================================ */
-.ratting-manager-dashboard * {
-    /* Enable GPU acceleration for smoother animations */
-    transform: translateZ(0);
-    backface-visibility: hidden;
 }
 
 /* Reduce motion for users who prefer it */
@@ -3072,6 +3077,9 @@ div.ratting-manager-wrapper div.card-body canvas {
     background-color: rgba(26, 29, 36, 0.5) !important;
     border-radius: 5px !important;
     padding: 10px !important;
+    /* Until a chart is scrolled to and drawn, its canvas has the browser's
+       own width, which is wider than a phone's card. */
+    max-width: 100%;
 }
 
 /* Improve table visibility in darker background */
@@ -3173,6 +3181,7 @@ div.ratting-manager-wrapper div[class*="col-"] div.card-body {
     margin-top: 0;
     margin-bottom: 10px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }
@@ -3231,6 +3240,7 @@ div.ratting-manager-wrapper div[class*="col-"] div.card-body {
     margin-top: 0;
     margin-bottom: 10px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }
@@ -3780,9 +3790,8 @@ div.ratting-manager-wrapper div[class*="col-"] div.card-body {
 /* ============================================
    Settings: corporation picker and cards
    ============================================ */
-/* The page's fade-in leaves a transform on every element, and each one is a
-   layer of its own, painted in page order. Lifting the picker's layer keeps
-   its list above the text that follows it. */
+/* Switches and fields further down are layers of their own, painted in page
+   order. Lifting the picker's layer keeps its list above them. */
 .ratting-manager-wrapper .rm-typeahead {
     position: relative;
     z-index: 20;
@@ -4004,6 +4013,33 @@ div.ratting-manager-wrapper div[class*="col-"] div.card-body {
     color: var(--rm-text-muted);
     font-size: 0.82rem;
     margin-bottom: 10px;
+}
+
+.ratting-manager-wrapper .rm-rank-choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin-bottom: 6px;
+}
+
+.ratting-manager-wrapper .rm-rank-choice > :first-child {
+    min-width: 11rem;
+}
+
+.ratting-manager-wrapper .rm-rank-figures label {
+    font-weight: 400;
+}
+
+.ratting-manager-wrapper .rm-rank-choice[data-on="0"] .rm-rank-figures {
+    opacity: 0.5;
+}
+
+/* Under its ranking rather than beside it, so it has to look like part of it. */
+@media (max-width: 576px) {
+    .ratting-manager-wrapper .rm-rank-figures {
+        flex-basis: 100%;
+        margin-left: 1.5rem;
+    }
 }
 
 .ratting-manager-wrapper .rm-mini-label {

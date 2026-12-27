@@ -4,6 +4,7 @@ namespace RattingManager\Console\Commands;
 
 use Illuminate\Console\Command;
 use RattingManager\Console\Commands\Concerns\HoldsThePipelineLock;
+use RattingManager\Services\Diagnostic\JobRuns;
 use RattingManager\Services\Ratting\RawTicks;
 
 class DropOldTicksCommand extends Command
@@ -34,6 +35,9 @@ class DropOldTicksCommand extends Command
         return $this->underLock(7200, function () use ($ticks) {
             $dryRun = (bool) $this->option('dry-run');
             $report = $ticks->drop($dryRun);
+            if (!$dryRun) {
+                app(JobRuns::class)->finished('ratting-manager:drop-old-ticks');
+            }
 
             // Raw rows are not what the figures are read from, so those stay
             // as they are. Days older than a year are gone from what the pages

@@ -4,6 +4,7 @@ return [
     'title' => 'Help & Documentation',
     'navigation' => 'Navigation',
     'search_placeholder' => 'Search documentation...',
+    'no_match' => 'Nothing here matches that. Try another word, or fewer of them.',
     'overview' => 'Overview',
     'getting_started' => 'Getting Started',
     'plugins' => 'Plugins & Ecosystem',

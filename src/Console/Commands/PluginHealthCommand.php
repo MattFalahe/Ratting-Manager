@@ -4,6 +4,7 @@ namespace RattingManager\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use RattingManager\Services\Diagnostic\JobRuns;
 use RattingManager\Services\Notification\NotificationTypes;
 use RattingManager\Services\Notification\PluginHealth;
 
@@ -35,6 +36,7 @@ class PluginHealthCommand extends Command
         try {
             NotificationTypes::ensureRows();
             $sent = $health->run((bool) $this->option('force'));
+            app(JobRuns::class)->finished('ratting-manager:plugin-health');
         } finally {
             $lock->release();
         }

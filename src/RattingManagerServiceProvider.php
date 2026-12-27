@@ -97,6 +97,9 @@ class RattingManagerServiceProvider extends AbstractSeatPlugin
             $bridge->registerCapability('ratting-manager', 'ratting.getCharacterSummaries',
                 fn ($characterIds, $corporationId = null, $months = 6) => $answer()->characterSummaries((array) $characterIds, $corporation($corporationId), (int) $months)
             );
+            $bridge->registerCapability('ratting-manager', 'ratting.getCharacterMonths',
+                fn ($characterIds, $corporationId = null, $months = 12) => $answer()->characterMonths((array) $characterIds, $corporation($corporationId), (int) $months)
+            );
             $bridge->registerCapability('ratting-manager', 'ratting.getPlayerSummary',
                 fn ($characterId, $corporationId = null, $months = 6) => $answer()->playerSummary((int) $characterId, $corporation($corporationId), (int) $months)
             );

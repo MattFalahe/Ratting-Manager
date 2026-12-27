@@ -47,19 +47,6 @@ class Checks
         'ratting_manager_character_days', 'ratting_manager_monthly_summaries', 'ratting_manager_departures',
     ];
 
-    public const COMMANDS = [
-        'ratting-manager:process',
-        'ratting-manager:process --days=31',
-        'ratting-manager:resolve-characters --requested',
-        'ratting-manager:resolve-characters',
-        'ratting-manager:notify',
-        'ratting-manager:poll-system-kills',
-        'ratting-manager:send-reports',
-        'ratting-manager:plugin-health',
-        'ratting-manager:track-departures',
-        'ratting-manager:drop-old-ticks',
-    ];
-
     private Settings $settings;
     private Players $players;
     private TaxRates $taxRates;
@@ -80,6 +67,7 @@ class Checks
             $this->pluginTables(),
             $this->corporations(),
             $this->schedules(),
+            $this->jobRuns(),
             $this->lastImport(),
             $this->characterLookups(),
             $this->notifications(),
@@ -120,8 +108,8 @@ class Checks
             ],
             [
                 'title' => 'Plugin setup',
-                'description' => 'Tables and schedules.',
-                'checks' => [$this->pluginTables(), $this->schedules()],
+                'description' => 'Tables and scheduled jobs.',
+                'checks' => [$this->pluginTables(), $this->schedules(), $this->jobRuns()],
             ],
         ];
     }
@@ -405,11 +393,41 @@ class Checks
         }
 
         $present = DB::table('schedules')->where('command', 'like', 'ratting-manager:%')->pluck('command')->all();
-        $missing = array_values(array_diff(self::COMMANDS, $present));
+        $missing = array_values(array_diff(array_keys(JobRuns::JOBS), $present));
 
         return $missing === []
-            ? ['label' => 'Schedules', 'status' => 'ok', 'message' => 'All ' . count(self::COMMANDS) . ' schedules are in place.']
+            ? ['label' => 'Schedules', 'status' => 'ok', 'message' => 'All ' . count(JobRuns::JOBS) . ' schedules are in place.']
             : ['label' => 'Schedules', 'status' => 'warn', 'message' => 'Not scheduled: ' . implode(', ', $missing) . '. SeAT seeds them when its containers restart.'];
+    }
+
+    /** Being on the schedule is one thing; this is whether each job still gets to the end of a run. */
+    public function jobRuns(): array
+    {
+        if (!Schema::hasTable('schedules')) {
+            return ['label' => 'Scheduled jobs', 'status' => 'info', 'message' => 'SeAT\'s schedules table is not there to check.'];
+        }
+
+        $runs = app(JobRuns::class)->report();
+        $in = fn (string $standing) => array_keys(array_filter($runs, fn (array $run) => $run['standing'] === $standing));
+        $stopped = $in(JobRuns::STOPPED);
+        $waiting = $in(JobRuns::WAITING);
+        $failed = array_filter(array_map(fn (array $run) => implode(', ', $run['failed']), $runs));
+        $details = array_map(fn (array $run) => $run['last'] === null ? 'No run on record' : $run['last'] . ' UTC', $runs);
+
+        $message = [];
+        if ($stopped !== []) {
+            $message[] = 'Stopped, two due runs in a row have not finished: ' . implode(', ', $stopped) . '. Either SeAT\'s scheduler is not running it or it fails every time, and SeAT\'s log says which.';
+        }
+        foreach ($failed as $job => $parts) {
+            $message[] = "The last run of {$job} finished without: {$parts}. SeAT's log has the error.";
+        }
+        if ($message !== []) {
+            return ['label' => 'Scheduled jobs', 'status' => 'warn', 'message' => implode(' ', $message), 'details' => $details];
+        }
+
+        return $waiting === []
+            ? ['label' => 'Scheduled jobs', 'status' => 'ok', 'message' => 'Every job on the schedule is still finishing its runs.', 'details' => $details]
+            : ['label' => 'Scheduled jobs', 'status' => 'info', 'message' => 'None has stopped. No run on record yet for: ' . implode(', ', $waiting) . '. Runs are kept from version 1.0.2 on, so a daily job can take a day to show.', 'details' => $details];
     }
 
     /**

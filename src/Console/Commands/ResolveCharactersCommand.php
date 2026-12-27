@@ -5,6 +5,7 @@ namespace RattingManager\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use RattingManager\Services\Character\AffiliationResolutionService;
+use RattingManager\Services\Diagnostic\JobRuns;
 
 /**
  * Looks up names and corporations for ratters SeAT does not know, so pages
@@ -41,16 +42,20 @@ class ResolveCharactersCommand extends Command
             return Command::SUCCESS;
         }
 
+        $job = $this->option('requested') ? 'ratting-manager:resolve-characters --requested' : 'ratting-manager:resolve-characters';
+
         try {
             $due = $resolver->due((bool) $this->option('requested'));
 
             if (!$due) {
+                app(JobRuns::class)->finished($job);
                 $this->info('Nobody to look up.');
 
                 return Command::SUCCESS;
             }
 
             $counts = $resolver->resolve($due);
+            app(JobRuns::class)->finished($job);
 
             $this->info(sprintf(
                 'Looked up %d character(s): %d from ESI, %d from EVEWho or zKillboard, %d rejected by ESI, %d still to do.',

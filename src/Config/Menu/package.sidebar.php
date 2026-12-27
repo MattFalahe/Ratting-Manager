@@ -45,6 +45,14 @@ return [
                 'route'      => 'ratting-manager.ratters.index',
                 'permission' => $director,
             ],
+            // SeAT's own administrators only, which no role can make anyone.
+            [
+                'name'       => 'Diagnostics',
+                'label'      => 'ratting-manager::menu.diagnostic',
+                'icon'       => 'fas fa-stethoscope',
+                'route'      => 'ratting-manager.diagnostic',
+                'permission' => 'global.superuser',
+            ],
             [
                 'name'       => 'Settings',
                 'label'      => 'ratting-manager::menu.settings',

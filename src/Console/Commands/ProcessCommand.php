@@ -4,6 +4,7 @@ namespace RattingManager\Console\Commands;
 
 use Illuminate\Console\Command;
 use RattingManager\Console\Commands\Concerns\HoldsThePipelineLock;
+use RattingManager\Services\Diagnostic\JobRuns;
 use RattingManager\Services\Ratting\FigureWarmer;
 use RattingManager\Services\Ratting\Pipeline;
 use Throwable;
@@ -92,6 +93,8 @@ class ProcessCommand extends Command
         // free: what is still cached is read back, and only figures whose
         // cache time ran out are worked out again.
         if ($ran) {
+            $this->recordRun();
+
             try {
                 $warmer->warm();
             } catch (Throwable $e) {
@@ -100,5 +103,19 @@ class ProcessCommand extends Command
         }
 
         return $status;
+    }
+
+    /** A wide read does the short one's work too. One from a date is somebody's own. */
+    private function recordRun(): void
+    {
+        if ($this->option('from')) {
+            return;
+        }
+
+        foreach ([2 => 'ratting-manager:process', 31 => 'ratting-manager:process --days=31'] as $days => $job) {
+            if ((int) $this->option('days') >= $days) {
+                app(JobRuns::class)->finished($job);
+            }
+        }
     }
 }

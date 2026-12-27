@@ -12,6 +12,7 @@ use RattingManager\Services\Ratting\ActiveTimeCounter;
 use RattingManager\Services\Ratting\FigureCache;
 use RattingManager\Services\Ratting\Period;
 use RattingManager\Services\Ratting\RattingMetrics;
+use RattingManager\Services\Ratting\RawTicks;
 use RattingManager\Services\Ratting\Scope;
 use RattingManager\Services\Ratting\Summaries;
 use RattingManager\Services\Ratting\Ticks;
@@ -45,6 +46,12 @@ class Capabilities
 {
     /** Ratting Manager keeps a year of days, and the pages show a year at most. */
     public const MAX_MONTHS = 12;
+
+    /** As many months as the monthly summaries are kept. */
+    public const MAX_CALENDAR_MONTHS = RawTicks::KEEP_MONTHS;
+
+    /** How many systems a calendar month names. */
+    private const SYSTEMS_A_MONTH = 10;
 
     /** The most characters one call may ask about. */
     public const MAX_CHARACTERS = 1000;
@@ -86,6 +93,46 @@ class Capabilities
         $answer['characters'] = [];
         foreach ($ids as $id) {
             $answer['characters'][$id] = ['covered' => isset($found[$id]) || isset($here[$id])] + ($found[$id] ?? self::nothing());
+        }
+
+        return $answer;
+    }
+
+    /**
+     * ratting.getCharacterMonths: each character's own money by calendar
+     * month, YYYY-MM, this month included, for a caller that keeps months of
+     * its own. A month with no ratting is left out. It goes further back than
+     * the other answers, which cover the last year at most. Each month has
+     * the systems with the most of the money, by id.
+     *
+     * @param int[] $characterIds
+     */
+    public function characterMonths(array $characterIds, ?int $corporationId = null, int $months = 12): array
+    {
+        $ids = self::characterIds($characterIds);
+        $from = self::firstMonth($months);
+        $corporations = $this->corporations($corporationId);
+        $answer = $this->about($corporations) + ['from' => $from, 'characters' => []];
+        $scope = new Scope($corporations, $ids);
+
+        $found = $ids === [] || $corporations === []
+            ? []
+            : FigureCache::remember(
+                'ecosystem-months:' . $scope->cacheKey() . ':' . $from,
+                function () use ($scope, $from) {
+                    $rows = Summaries::months($scope, $from)
+                        ->groupBy('character_id', 'month', 'solar_system_id')
+                        ->selectRaw('character_id, month, solar_system_id, SUM(bounty_net) as bounty, SUM(ess_net) as ess, SUM(bounty_estimated + ess_estimated) as estimated, SUM(bounty_corp_tax + ess_corp_tax) as corp_tax')
+                        ->orderBy('month')
+                        ->get();
+
+                    return self::byMonth($rows);
+                }
+            );
+        $here = $corporations === [] ? [] : $this->inCorporations($ids, $corporations);
+
+        foreach ($ids as $id) {
+            $answer['characters'][$id] = ['covered' => isset($found[$id]) || isset($here[$id]), 'months' => $found[$id] ?? []];
         }
 
         return $answer;
@@ -252,6 +299,14 @@ class Capabilities
         return [$now->copy()->subMonthsNoOverflow($months)->startOfDay()->max(Period::earliest($now)), $now];
     }
 
+    /** The first of that many calendar months, this one being the last. */
+    public static function firstMonth(int $months, ?Carbon $now = null): string
+    {
+        $months = max(1, min(self::MAX_CALENDAR_MONTHS, $months));
+
+        return ($now ?? Carbon::now('UTC'))->copy()->startOfMonth()->subMonths($months - 1)->format('Y-m');
+    }
+
     /**
      * @param array $characterIds
      * @return int[] the ids asked about, each once, in the order given
@@ -265,6 +320,43 @@ class Capabilities
         }
 
         return $ids;
+    }
+
+    /**
+     * One row for each character, month and system, added up by month.
+     *
+     * @param iterable<object> $rows
+     * @return array<int, array<string, array>> by character, then month
+     */
+    public static function byMonth(iterable $rows): array
+    {
+        $months = [];
+        foreach ($rows as $row) {
+            $month = &$months[(int) $row->character_id][(string) $row->month];
+            $month ??= ['received' => 0.0, 'bounty' => 0.0, 'ess' => 0.0, 'estimated' => 0.0, 'corp_tax' => 0.0, 'ratted' => 0.0, 'systems' => []];
+
+            $received = (float) $row->bounty + (float) $row->ess;
+            $month['received'] += $received;
+            $month['ratted'] += $received + (float) $row->corp_tax;
+            foreach (['bounty', 'ess', 'estimated', 'corp_tax'] as $figure) {
+                $month[$figure] += (float) $row->{$figure};
+            }
+            if ((int) $row->solar_system_id > 0 && $received > 0) {
+                $month['systems'][(int) $row->solar_system_id] = round($received, 2);
+            }
+            unset($month);
+        }
+
+        foreach ($months as $id => $own) {
+            foreach ($own as $key => $month) {
+                arsort($month['systems']);
+                $systems = array_slice($month['systems'], 0, self::SYSTEMS_A_MONTH, true);
+                unset($month['systems']);
+                $months[$id][$key] = array_map(fn (float $figure) => round($figure, 2), $month) + ['systems' => $systems];
+            }
+        }
+
+        return $months;
     }
 
     /** Every figure at nothing, for a character or player with no ratting in the window. */

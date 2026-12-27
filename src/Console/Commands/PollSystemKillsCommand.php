@@ -3,6 +3,7 @@
 namespace RattingManager\Console\Commands;
 
 use Illuminate\Console\Command;
+use RattingManager\Services\Diagnostic\JobRuns;
 use RattingManager\Services\Notification\Alerts\OutsidersAlert;
 use RattingManager\Services\Universe\SystemKills;
 
@@ -20,6 +21,7 @@ class PollSystemKillsCommand extends Command
     public function handle(SystemKills $kills): int
     {
         $result = $kills->poll(app(OutsidersAlert::class)->watchedSystems());
+        app(JobRuns::class)->finished('ratting-manager:poll-system-kills');
 
         $result['ok'] ? $this->info($result['message']) : $this->warn($result['message']);
 

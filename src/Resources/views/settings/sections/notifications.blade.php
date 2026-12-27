@@ -91,6 +91,9 @@
                             @if($key === 'outsiders')
                                 @include('ratting-manager::settings.partials.home-space')
                             @endif
+                            @if(isset($rankingChoices[$key]))
+                                @include('ratting-manager::settings.partials.ranking-choices', ['choices' => $rankingChoices[$key]])
+                            @endif
                             @if($webhooks->isEmpty())
                                 <p class="text-muted small mb-0"><a href="#webhooks" class="rm-section-link" data-section="webhooks">{{ trans('ratting-manager::notification_settings.add_webhooks_first') }}</a></p>
                             @else

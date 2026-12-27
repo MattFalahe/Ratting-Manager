@@ -11,6 +11,7 @@ use RattingManager\Services\Configuration\Settings;
 use RattingManager\Services\Notification\DiscordRoleResolver;
 use RattingManager\Services\Notification\Message;
 use RattingManager\Services\Notification\NotificationTypes;
+use RattingManager\Services\Notification\Reports\RankingChoices;
 use RattingManager\Services\Notification\RoutingMap;
 use RattingManager\Services\Notification\WebhookDeliveryService;
 use RattingManager\Services\Npc\NpcRegistry;
@@ -108,7 +109,8 @@ class NotificationSettingsController extends Controller
 
     /**
      * The type switches, default roles, which webhook each type goes to with
-     * its own role, and the alert thresholds, all in one form.
+     * its own role, what the Rankings rank by, and the alert thresholds, all
+     * in one form.
      */
     public function update(Request $request, Settings $settings, HomeSpace $homeSpace)
     {
@@ -126,6 +128,8 @@ class NotificationSettingsController extends Controller
             'home_systems' => ['nullable', 'string', 'max:4000'],
             'ship_lost_minutes' => ['required', 'integer', 'min:10', 'max:240'],
             'rankings_size' => ['required', 'integer', 'min:3', 'max:25'],
+            'rankings' => ['array'],
+            'rankings.*' => ['array'],
         ], [
             'regex' => trans('ratting-manager::notification_settings.mention_invalid'),
         ]);
@@ -162,6 +166,20 @@ class NotificationSettingsController extends Controller
         $settings->set('notifications.ship_lost_minutes', $data['ship_lost_minutes']);
         $settings->set('notifications.rankings_size', $data['rankings_size']);
 
+        $unranked = [];
+        foreach (RankingChoices::TYPES as $type) {
+            $choices = [];
+            foreach (RankingChoices::BY as $by) {
+                $choices[$by] = [
+                    'on' => $request->boolean("rankings.{$type}.{$by}.on"),
+                    'figures' => $request->boolean("rankings.{$type}.{$by}.figures"),
+                ];
+            }
+            if (!RankingChoices::save($settings, $type, $choices)) {
+                $unranked[] = NotificationTypes::name($type);
+            }
+        }
+
         // The home space by name or ID. Anything SeAT does not know is left
         // out, and the admin is told which, so a typo never passes as saved.
         $unknown = [];
@@ -173,9 +191,12 @@ class NotificationSettingsController extends Controller
 
         $response = $this->back('notifications', trans('ratting-manager::notification_settings.saved'));
 
-        return $unknown === []
-            ? $response
-            : $response->with('error', trans('ratting-manager::notification_settings.home_space_unknown', ['names' => implode(', ', $unknown)]));
+        $errors = array_filter([
+            $unknown ? trans('ratting-manager::notification_settings.home_space_unknown', ['names' => implode(', ', $unknown)]) : null,
+            $unranked ? trans('ratting-manager::notification_settings.rank_by_none', ['names' => implode(' / ', $unranked)]) : null,
+        ]);
+
+        return $errors === [] ? $response : $response->with('error', implode(' ', $errors));
     }
 
     /** A mention as stored: the text, and where the role came from when a provider knows it. */

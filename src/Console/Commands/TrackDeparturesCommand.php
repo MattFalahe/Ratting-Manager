@@ -5,6 +5,7 @@ namespace RattingManager\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use RattingManager\Services\Character\Departures;
+use RattingManager\Services\Diagnostic\JobRuns;
 use RattingManager\Services\Ecosystem\Events;
 
 /**
@@ -39,6 +40,8 @@ class TrackDeparturesCommand extends Command
                 $published = app(Events::class)->departed($counts['recorded']);
                 $this->info(sprintf('%d published for other plugins.', $published));
             }
+
+            app(JobRuns::class)->finished('ratting-manager:track-departures');
 
             return Command::SUCCESS;
         } finally {

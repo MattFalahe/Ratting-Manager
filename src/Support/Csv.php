@@ -20,9 +20,11 @@ final class Csv
         return new StreamedResponse(function () use ($header, $rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, array_map([self::class, 'cell'], $header));
+            // PHP 8.4 warns on every line that leaves the escape character out,
+            // since its default is going to change. This is the default until now.
+            fputcsv($out, array_map([self::class, 'cell'], $header), escape: '\\');
             foreach ($rows as $row) {
-                fputcsv($out, array_map([self::class, 'cell'], $row));
+                fputcsv($out, array_map([self::class, 'cell'], $row), escape: '\\');
             }
             fclose($out);
         }, 200, [

@@ -5,6 +5,8 @@ namespace RattingManager\Tests\Structure;
 use PHPUnit\Framework\TestCase;
 use RattingManager\Services\Configuration\SettingsRegistry;
 use RattingManager\Services\Diagnostic\Checks;
+use RattingManager\Services\Diagnostic\JobRuns;
+use RattingManager\Services\HelpPages;
 
 /**
  * Things a mistake in the source would break on a live install that nothing
@@ -188,7 +190,7 @@ class SourceTest extends TestCase
     {
         preg_match_all("/'command' => '([^']+)'/", file_get_contents(self::SRC . 'Database/Seeders/ScheduleSeeder.php'), $matches);
 
-        $this->assertEqualsCanonicalizing($matches[1], Checks::COMMANDS);
+        $this->assertEqualsCanonicalizing($matches[1], array_keys(JobRuns::JOBS));
     }
 
     public function test_every_table_the_health_check_expects_has_a_migration(): void
@@ -266,9 +268,87 @@ class SourceTest extends TestCase
             if (str_contains(str_replace('\\', '/', $path), '/views/diagnostic/')) {
                 continue;
             }
-            $outside = preg_replace('/\B@if\(\$isServerAdmin\).*?\B@endif\b/s', '', file_get_contents($path));
+            // The Admin Diagnostics page in Help has a list in it but no other @if, so the first @endif is its own.
+            $gate = '(?:\$isServerAdmin|\$help->isFor\(\'seat-admin\'\)|\$help->shows\(\'admin-diagnostics\.guide\'\))';
+            $outside = preg_replace('/\B@if\(' . $gate . '\).*?\B@endif\b/s', '', file_get_contents($path));
             $this->assertStringNotContainsString("route('ratting-manager.diagnostic", $outside, basename($path));
             $this->assertStringNotContainsString('id="admin-diagnostics"', $outside, basename($path));
+        }
+
+        // In the menu for those who can open it, right above Settings.
+        $entries = (require self::SRC . 'Config/Menu/package.sidebar.php')['ratting-manager']['entries'];
+        $names = array_column($entries, 'name');
+        $at = array_search('Diagnostics', $names, true);
+        $this->assertNotFalse($at, 'Diagnostics is not in the menu');
+        $this->assertSame('global.superuser', $entries[$at]['permission']);
+        $this->assertSame('Settings', $names[$at + 1] ?? null, 'Diagnostics sits right above Settings');
+    }
+
+    /** Whoever cannot open Diagnostics is not told to look there: every line in Help naming it asks first. */
+    public function test_help_names_diagnostics_to_server_admins_only(): void
+    {
+        foreach (self::files('.blade.php', 'Resources/views/help') as $path) {
+            $source = preg_replace('/\{\{--.*?--\}\}/s', '', file_get_contents($path));
+            // The whole pages and blocks only they get, then what a line adds for them.
+            foreach (['commands', 'custom-styling', 'admin-diagnostics'] as $page) {
+                $source = preg_replace('/<div id="' . $page . '" class="help-section">.*?\n            <\/div>\n/s', '', $source);
+            }
+            $source = preg_replace('/\B@if\(\$help->isFor\(\'seat-admin\'\)\).*?\B@endif\b/s', '', $source);
+            $source = preg_replace('/\$help->isFor\(\'seat-admin\'\) \? \'(?:[^\'\\\\]|\\\\.)*\'/', '', $source);
+
+            $this->assertDoesNotMatchRegularExpression('/(?<!admin-)(?<!admin_)Diagnostics|Data Integrity|Master Test|Tick Trace/', $source, basename($path));
+        }
+    }
+
+    /** A card the list does not have shows to nobody, and one the page does not have is a line in the list that does nothing. */
+    public function test_help_and_the_list_of_who_reads_what_name_the_same_cards(): void
+    {
+        $view = file_get_contents(self::SRC . 'Resources/views/help/index.blade.php');
+
+        preg_match_all("/shows\('([a-z.-]+)'\)/", $view, $asked);
+        $listed = [];
+        foreach (HelpPages::PAGES as $page => $cards) {
+            foreach ($cards as $card => $audience) {
+                $listed[] = "$page.$card";
+                $this->assertContains($audience, HelpPages::AUDIENCES, "$page.$card");
+            }
+        }
+        $this->assertEqualsCanonicalizing($listed, array_values(array_unique($asked[1])));
+
+        preg_match_all("/isFor\('([a-z-]+)'\)/", $view, $named);
+        $this->assertSame([], array_diff(array_merge($named[1], HelpPages::FAQ), HelpPages::AUDIENCES));
+
+        preg_match_all("/^ +'([a-z-]+)' => \['fa-/m", $view, $menu);
+        $this->assertSame(array_keys(HelpPages::PAGES), $menu[1]);
+        preg_match_all('/<div id="([a-z-]+)" class="help-section/', $view, $pages);
+        $this->assertSame(array_keys(HelpPages::PAGES), $pages[1]);
+
+        $from = strpos($view, '$questions = [');
+        preg_match_all("/^ {28}'([a-z-]+)' => \['/m", substr($view, $from, strpos($view, '@endphp', $from) - $from), $questions);
+        $this->assertSame(array_keys(HelpPages::FAQ), $questions[1]);
+    }
+
+    /** Diagnostics can only notice a job that stopped if the job says each time that it finished. */
+    public function test_every_scheduled_job_says_when_it_has_finished(): void
+    {
+        foreach (JobRuns::JOBS as $job => $key) {
+            $this->assertTrue(SettingsRegistry::has($key), $key);
+            $command = str_replace(' ', '', ucwords(str_replace('-', ' ', substr(explode(' ', $job)[0], strlen('ratting-manager:'))))) . 'Command.php';
+            $source = file_get_contents(self::SRC . 'Console/Commands/' . $command);
+            $this->assertStringContainsString("'$job'", $source, "$command does not name $job");
+            $this->assertStringContainsString('app(JobRuns::class)->finished(', $source, $command);
+        }
+        $this->assertSame(JobRuns::JOBS, array_unique(JobRuns::JOBS), 'two jobs share a setting');
+    }
+
+    /** PHP 8.4 warns on every line written without it, and its default is going to change. */
+    public function test_every_csv_line_names_its_escape_character(): void
+    {
+        foreach (self::files('.php') as $path) {
+            preg_match_all('/\bfputcsv\(.*/', file_get_contents($path), $calls);
+            foreach ($calls[0] as $call) {
+                $this->assertStringContainsString('escape:', $call, basename($path));
+            }
         }
     }
 
@@ -306,7 +386,7 @@ class SourceTest extends TestCase
     }
 
     /**
-     * tests/composer.json lets Carbon 2 install past two advisories: these
+     * tests/composer.json lets Carbon 2 install past four advisories: these
      * calls take quadratic time in the length of the string they are given.
      * That is only safe while Ratting Manager never makes them, since a
      * format or duration typed by a user could then stall a request.
@@ -315,7 +395,7 @@ class SourceTest extends TestCase
     {
         foreach (self::files('.php') as $path) {
             $this->assertDoesNotMatchRegularExpression(
-                '/(?:isoFormat|translatedFormat|fromString|parseFromLocale)\s*\(|CarbonInterval::make\s*\(/',
+                '/(?:isoFormat|translatedFormat|fromString|parseFromLocale|translateTimeString(?:To)?|createFromLocale\w*|createFromIsoFormat)\s*\(|CarbonInterval::(?:make|createFromFormat)\s*\(/',
                 file_get_contents($path),
                 substr($path, strlen(self::SRC)) . ' calls a Carbon parser that is slow on a long string'
             );

@@ -2,6 +2,8 @@
 
 namespace RattingManager\Services\Configuration;
 
+use RattingManager\Services\Notification\Reports\RankingChoices;
+
 /**
  * Every setting the plugin keeps, with its scope, type and default.
  *
@@ -74,6 +76,10 @@ final class SettingsRegistry
         // How many players each ranking in the reports lists.
         'notifications.rankings_size' => [self::INSTALL, 'int', 10],
 
+        // What each Rankings post ranks by and whether the figures show.
+        'notifications.rankings_weekly' => [self::INSTALL, 'json', RankingChoices::DEFAULT],
+        'notifications.rankings_monthly' => [self::INSTALL, 'json', RankingChoices::DEFAULT],
+
         'state.last_process_at' => [self::STATE, 'string', null],
         'state.last_process_report' => [self::STATE, 'json', null],
         // Set while rows have been written that no finished run has built on
@@ -96,6 +102,20 @@ final class SettingsRegistry
         // The newest row of the corporation journal the last import saw.
         'state.corporation_journal_seen' => [self::STATE, 'int', 0],
         'state.last_raw_restore' => [self::STATE, 'json', null],
+
+        // When each scheduled job last finished, and since when that is kept.
+        // See JobRuns.
+        'state.job_runs_since' => [self::STATE, 'string', null],
+        'state.ran_process' => [self::STATE, 'json', null],
+        'state.ran_process_wide' => [self::STATE, 'json', null],
+        'state.ran_resolve_requested' => [self::STATE, 'json', null],
+        'state.ran_resolve_characters' => [self::STATE, 'json', null],
+        'state.ran_notify' => [self::STATE, 'json', null],
+        'state.ran_poll_system_kills' => [self::STATE, 'json', null],
+        'state.ran_send_reports' => [self::STATE, 'json', null],
+        'state.ran_plugin_health' => [self::STATE, 'json', null],
+        'state.ran_track_departures' => [self::STATE, 'json', null],
+        'state.ran_drop_old_ticks' => [self::STATE, 'json', null],
     ];
 
     public static function has(string $key): bool

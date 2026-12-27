@@ -4,6 +4,7 @@ namespace RattingManager\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use RattingManager\Services\Diagnostic\JobRuns;
 use RattingManager\Services\Ecosystem\Events;
 use RattingManager\Services\Notification\Alerts\Alerts;
 use RattingManager\Services\Notification\AlertState;
@@ -41,6 +42,7 @@ class NotifyCommand extends Command
 
         try {
             NotificationTypes::ensureRows();
+            $failed = [];
 
             foreach (Alerts::CLASSES as $type => $class) {
                 if ($only && $only !== $type) {
@@ -53,6 +55,7 @@ class NotifyCommand extends Command
                 } catch (\Throwable $e) {
                     // One alert failing must not stop the others.
                     report($e);
+                    $failed[] = $type;
                     $this->error(sprintf('  %-18s failed: %s', $type, $e->getMessage()));
                 }
             }
@@ -65,12 +68,17 @@ class NotifyCommand extends Command
                     $this->line(sprintf('  %-18s %d event(s) for other plugins', 'gone_quiet', $published));
                 } catch (\Throwable $e) {
                     report($e);
+                    $failed[] = 'gone_quiet events';
                     $this->error(sprintf('  %-18s events failed: %s', 'gone_quiet', $e->getMessage()));
                 }
             }
 
             WebhookDeliveryService::prune();
             app(AlertState::class)->prune();
+
+            if (!$only) {
+                app(JobRuns::class)->finished('ratting-manager:notify', $failed);
+            }
         } finally {
             $lock->release();
         }

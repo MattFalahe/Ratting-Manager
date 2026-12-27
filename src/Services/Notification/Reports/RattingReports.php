@@ -20,8 +20,9 @@ use RattingManager\Support\Format;
  * - the Director Report: what the players earned, what landed in the
  *   corporation's wallet, and players ranked by income, hours, ISK per hour
  *   and corporation tax paid
- * - the Rankings: players ranked by hours only, with no ISK, for a
- *   members' channel
+ * - the Rankings: players ranked by hours, ISK or ISK per hour, whichever
+ *   an admin ticked, with the figures or only the names. By hours alone to
+ *   start with, so it can go to a members' channel
  *
  * Players are ranked as a main with all their alts. Each post is sent once
  * per period. A post nothing is bound to yet is tried again on the next
@@ -216,24 +217,51 @@ class RattingReports
     private function buildRankings(string $corporation, string $label, array $rows, string $cadence): Message
     {
         $t = fn ($key, $replace = []) => trans('ratting-manager::notifications.' . $key, $replace);
-        $byHours = self::ranked($rows, 'minutes', fn ($r) => $r['minutes'] > 0);
+        $type = 'rankings_' . $cadence;
+        $chosen = RankingChoices::chosen($this->settings, $type);
         $size = max(1, (int) $this->settings->get('notifications.rankings_size'));
+        $byHours = self::ranked($rows, 'minutes', fn ($r) => $r['minutes'] > 0);
 
-        $message = Message::forType('rankings_' . $cadence, $t('rankings_title', ['corporation' => $corporation, 'period' => $label]))
+        $message = Message::forType($type, $t('rankings_title', ['corporation' => $corporation, 'period' => $label]))
             ->url($this->dashboardUrl());
 
         if ($byHours === []) {
             return $message->description($t('report_empty'));
         }
 
-        return $message
-            ->description($t('rankings_body', [
-                'players' => count($byHours),
-                'hours' => Format::hours((int) array_sum(array_column($byHours, 'minutes'))),
-            ]))
-            ->field($t('rank_hours'), self::rankLines($byHours, $size, fn ($r, $rank) => $t('rank_hours_line', [
-                'rank' => $rank, 'name' => $r['name'], 'time' => Format::hours((int) $r['minutes']),
-            ])), false);
+        // The totals follow the same choice as the lines: a post that hides
+        // everyone's ISK does not give the corporation's away either.
+        $totals = match ([$chosen['hours'] ?? false, $chosen['isk'] ?? false]) {
+            [true, true] => 'rankings_total_both',
+            [true, false] => 'rankings_total_hours',
+            [false, true] => 'rankings_total_isk',
+            default => 'rankings_total_none',
+        };
+        $names = array_map(fn ($by) => $t('rankings_by_' . $by), array_keys($chosen));
+        $last = array_pop($names);
+
+        $message->description($t('rankings_body', [
+            'by' => $names === [] ? $last : $t('rankings_by_list', ['first' => implode(', ', $names), 'last' => $last]),
+        ]) . ' ' . $t($totals, [
+            'players' => count($byHours),
+            'hours' => Format::hours((int) array_sum(array_column($byHours, 'minutes'))),
+            'isk' => Format::isk(array_sum(array_column($rows, 'income'))),
+        ]));
+
+        foreach ($chosen as $by => $figures) {
+            [$title, $ranked, $line, $figure] = match ($by) {
+                'hours' => ['rank_hours', $byHours, 'rank_hours_line', fn ($r) => ['time' => Format::hours((int) $r['minutes'])]],
+                'isk' => ['rank_income', self::ranked($rows, 'income', fn ($r) => $r['income'] > 0), 'rank_isk_line', fn ($r) => ['isk' => Format::isk($r['income'])]],
+                'rate' => ['rank_rate', self::ranked($rows, 'isk_per_hour', fn ($r) => $r['minutes'] >= 60), 'rank_rate_line', fn ($r) => ['isk' => Format::isk($r['isk_per_hour'])]],
+            };
+
+            $message->field($t($title), self::rankLines($ranked, $size, fn ($r, $rank) => $t(
+                $figures ? $line : 'rank_name_line',
+                ['rank' => $rank, 'name' => $r['name']] + ($figures ? $figure($r) : [])
+            )), false);
+        }
+
+        return $message;
     }
 
     private static function ranked(array $rows, string $field, callable $keep): array
